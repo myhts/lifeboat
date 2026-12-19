@@ -1,1 +1,162 @@
-{}
+{
+  "u02/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_eb4bd982954547a6aae4d9c6",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_81d04014f756411fb85f5db7",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_0e245bdf9d834e539afcd6ad",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u02/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":300,\"lengthConfidence\":\"LOW\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":false,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u03/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_5739c674129846dd8ca90cc6",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_d75fc79532dd4b5cafc6c900",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_139c233a3aa846ba9b40681f",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u03/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"MEDIUM\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":false,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u04/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_e90e942985cc413488f0a563",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_6c81864e9acb4b33b7969cca",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_cadc2b4b29c5492c80a2cb4e",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u04/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"MEDIUM\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":false,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u05/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_73ba1bbd286f465a90e7f0b2",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_0f1ba6023619440596ed08a5",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_45098d2169ff4e74928a1ad2",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u05/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"MEDIUM\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":false,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u06/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_24b8628c40284ebfa1144cbe",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_4a078a250f35484ca26a3c11",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_37f24984c21a44e49e197d8e",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u06/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"MEDIUM\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":false,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u07/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_63a75ecbfd5949f6882bc50c",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_ed2a0a911dd741ddb44146fb",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_519a814cd51645aa96c09ca9",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u07/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u08/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "call_ad71a97531934a57886c7994",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_30d39a1e1d5246a382163233",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_0138b280170d4d5db47f62fd",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u08/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  },
+  "u09/step-1" : {
+    "content" : "",
+    "toolCalls" : [ {
+      "id" : "chatcmpl-tool-a28b57c6ec3b0e84",
+      "name" : "probe_booking_system",
+      "arguments" : "{}"
+    }, {
+      "id" : "chatcmpl-tool-b304da8269889da5",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "chatcmpl-tool-b7937ca1ff7e620e",
+      "name" : "probe_other_airlines",
+      "arguments" : "{}"
+    } ]
+  },
+  "u09/step-2" : {
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
+    "toolCalls" : [ ]
+  }
+}
