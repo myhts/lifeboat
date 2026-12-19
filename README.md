@@ -7,7 +7,7 @@ form.
 Lifeboat is a working name. The airline and all its data are invented, and this project has no link to any airline.
 
 **Status:** design agreed in outline, build in progress. This page says what each part is for. It is updated as each
-part is built.
+part is built. Online: https://lifeboat.fly.dev
 
 ## The picture
 
