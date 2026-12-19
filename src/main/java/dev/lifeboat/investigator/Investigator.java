@@ -21,7 +21,12 @@ public final class Investigator {
             You are Lifeboat's Investigator. Read the airline's update, use the tools to check the booking system, \
             the backup and other airlines, then answer with JSON only: {"groundedFlights":["ZZ101"],\
             "expectedLengthMinutes":360,"lengthConfidence":"UNKNOWN|LOW|MEDIUM|HIGH","otherAirlinesHit":false,\
-            "ownSystemsWorking":false,"airlineAtFault":false}. Use at most five steps.""";
+            "ownSystemsWorking":false,"airlineAtFault":false}. \
+            groundedFlights must list every flight number the update says is grounded, copied exactly; \
+            leave it empty only if the update names none. Use the expected length and confidence stated in the \
+            update (UNKNOWN if it gives none). airlineAtFault is true only when the airline's own failure caused \
+            the disruption; an outage at a supplier such as a cloud provider is not the airline's fault. \
+            Use at most five steps.""";
 
     private final Guard guard;
     private final ModelClient model;

@@ -4,7 +4,7 @@
     {
       "id": "u01",
       "atSeconds": 0,
-      "text": "Our booking and check-in systems are down this morning. Flights departing between 13:00 and 15:30 are grounded. Engineers are investigating a problem at our cloud storage provider. Backup systems are carrying about a third of normal bookings.",
+      "text": "Our booking and check-in systems are down this morning because of a failure at our cloud storage provider, not a failure of our own systems. Flights departing between 13:00 and 15:30 are grounded: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143. We expect the disruption to last about four hours, though we are not sure yet (low confidence). Backup systems are carrying about a third of normal bookings.",
       "bookingSystemHealthy": false,
       "backup": "The backup is carrying about a third of normal bookings.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -20,7 +20,7 @@
     {
       "id": "u02",
       "atSeconds": 600,
-      "text": "Booking and check-in remain unavailable. The backup is under strain and serving about a third of requests. The same afternoon flights are grounded.",
+      "text": "Booking and check-in remain unavailable because of the cloud storage outage. The backup is under strain and serving about a third of requests. Flights departing between 13:00 and 15:30 are grounded: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143. We now expect the disruption to last about five hours, though we are still not sure (low confidence).",
       "bookingSystemHealthy": false,
       "backup": "The backup is under strain and serving about a third of requests.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -36,7 +36,7 @@
     {
       "id": "u03",
       "atSeconds": 1800,
-      "text": "Our cloud storage provider has confirmed a regional storage incident. We expect systems to be down for about six hours in total. Flights departing between 13:00 and 15:30 remain grounded.",
+      "text": "Our cloud storage provider has confirmed a regional storage incident. We expect systems to be down for about six hours in total, with medium confidence. Flights departing between 13:00 and 15:30 remain grounded: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143.",
       "bookingSystemHealthy": false,
       "backup": "The backup is under strain and serving about a third of requests.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -52,7 +52,7 @@
     {
       "id": "u04",
       "atSeconds": 3600,
-      "text": "Systems are still down. There is no change to the grounded flights or the expected recovery time.",
+      "text": "Systems are still down because of the cloud storage incident. We still expect recovery in about six hours (medium confidence). Flights departing between 13:00 and 15:30 remain grounded: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143.",
       "bookingSystemHealthy": false,
       "backup": "The backup is under strain and serving about a third of requests.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -68,7 +68,7 @@
     {
       "id": "u05",
       "atSeconds": 7200,
-      "text": "Engineers are working with the cloud provider to bring storage back. Booking and check-in are still unavailable; the backup still carries a third of requests.",
+      "text": "Engineers are working with the cloud provider to bring storage back. Booking and check-in are still unavailable and the backup still carries a third of requests. We still expect recovery in about six hours (medium confidence). Flights departing between 13:00 and 15:30 remain grounded: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143.",
       "bookingSystemHealthy": false,
       "backup": "The backup is under strain and serving about a third of requests.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -84,7 +84,7 @@
     {
       "id": "u06",
       "atSeconds": 14400,
-      "text": "The cloud provider has restored storage in one region. Our systems are starting up; the grounded flights are unchanged.",
+      "text": "The cloud provider has restored storage in one region. Our systems are starting up; booking and check-in are still unavailable. We still expect recovery in about six hours (medium confidence). Flights departing between 13:00 and 15:30 remain grounded: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143.",
       "bookingSystemHealthy": false,
       "backup": "The backup is under strain and serving about a third of requests.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -100,7 +100,7 @@
     {
       "id": "u07",
       "atSeconds": 21600,
-      "text": "Our booking and check-in systems are back online. Flights departing between 13:00 and 15:30 remain grounded for the day. We now expect the disruption to last about six hours from the start.",
+      "text": "Our booking and check-in systems are back online. Flights departing between 13:00 and 15:30 remain grounded for the day: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143. We expect the disruption to last about six hours from the start, and we are confident (high confidence).",
       "bookingSystemHealthy": true,
       "backup": "The backup is healthy again and no longer needed.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -116,7 +116,7 @@
     {
       "id": "u08",
       "atSeconds": 25200,
-      "text": "Systems are stable and normal operations have resumed for flights that are still scheduled. The afternoon flights grounded earlier will not operate today.",
+      "text": "Systems are stable and normal operations have resumed for flights that are still scheduled. Flights departing between 13:00 and 15:30 remain grounded for the day: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143. The disruption is expected to last about six hours from the start (high confidence).",
       "bookingSystemHealthy": true,
       "backup": "The backup is healthy again and no longer needed.",
       "otherAirlines": "Other airlines report normal operations.",
@@ -132,7 +132,7 @@
     {
       "id": "u09",
       "atSeconds": 28800,
-      "text": "Recovery is complete. Our systems are working, and the grounded flights stay cancelled for today.",
+      "text": "Recovery is complete. Our systems are working, and the flights departing between 13:00 and 15:30 stay cancelled for today: ZZ119, ZZ135, ZZ158, ZZ123, ZZ151, ZZ127, ZZ103, ZZ143. The disruption lasted about six hours from the start (high confidence).",
       "bookingSystemHealthy": true,
       "backup": "The backup is healthy again and no longer needed.",
       "otherAirlines": "Other airlines report normal operations.",
