@@ -12,3 +12,6 @@ target/
 .vscode/
 *.iml
 .DS_Store
+
+# traces stay on this machine (docs/agents/stack.md, Traces)
+docs/traces/
