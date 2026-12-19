@@ -29,17 +29,17 @@ wrote it; edit it by hand whenever the project changes.
 ## Commands
 
 `/setup-project` ran each command once. "not set up yet" means the project doesn't have it so far. Java 21 is
-installed; Maven is not, so slice 1 adds the Maven wrapper and fills in this table.
+installed; Maven is not: use the Maven wrapper (`./mvnw`) that slice 1 added.
 
 | Purpose | Command |
 |---|---|
-| Compile or typecheck (fast) | not set up yet (slice 1: `./mvnw -q compile`) |
-| One test file | not set up yet (slice 1: `./mvnw -q test -Dtest=<TestClass>`) |
-| Full verify, including container tests | not set up yet (slice 1: `./mvnw verify`) |
+| Compile or typecheck (fast) | `./mvnw -q compile` |
+| One test file | `./mvnw -q test -Dtest=<TestClass>` |
+| Full verify, including container tests | `./mvnw verify` (no container tests yet; the 512 MB smoke run is by hand: `docker build -t lifeboat .` then `docker run --rm --memory 512m --memory-swap 512m -p 127.0.0.1:8080:8080 lifeboat`) |
 | Lint and format check | not set up yet |
 | Module-boundary check | not set up yet |
 | End-to-end tests | not set up yet |
-| Run locally | not set up yet (slice 1: `./mvnw spring-boot:run`) |
+| Run locally | `./mvnw spring-boot:run`, then open http://localhost:8080 |
 
 ## Migrations
 
