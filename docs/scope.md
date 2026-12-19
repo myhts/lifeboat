@@ -46,7 +46,7 @@ What the source leaves open and the build can't start without. One line each.
 
 Each slice is a thin path that works end to end and fits one pull request. Its pull request ticks its box.
 
-- [ ] 1. A skeleton you can open (rows 1, 12) · 150 min
+- [x] 1. A skeleton you can open (rows 1, 12) · 150 min
       Done when: `./mvnw verify` passes; the page lists about 60 flights; the container answers inside 512 MB; and
       the shared types and interfaces that slices 2 and 3 use exist: the flight and passenger types, a
       `DisruptionFacts` record, and the `FactReader` and planner interfaces with empty implementations.
