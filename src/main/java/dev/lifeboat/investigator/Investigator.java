@@ -65,14 +65,16 @@ public final class Investigator {
                 messages.add(ChatMessage.assistant(turn));
                 for (ToolCall call : turn.toolCalls()) {
                     String result = probe(call.name(), update);
-                    onStep.accept(new InvestigatorStep(step, call.name(), call.arguments(), result, turn.content()));
+                    onStep.accept(new InvestigatorStep(step, model.modelName(), call.name(), call.arguments(),
+                            result, turn.content()));
                     messages.add(ChatMessage.tool(call.id(), result));
                 }
                 continue;
             }
             Optional<DisruptionFacts> facts = FactsParser.parse(turn.content());
             if (facts.isPresent()) {
-                onStep.accept(new InvestigatorStep(step, "answer", "", turn.content(), turn.content()));
+                onStep.accept(new InvestigatorStep(step, model.modelName(), "answer", "", turn.content(),
+                        turn.content()));
                 current = facts.get();
                 return current;
             }

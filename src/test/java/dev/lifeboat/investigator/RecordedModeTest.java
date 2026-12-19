@@ -59,6 +59,7 @@ class RecordedModeTest {
                 "recorded", "key-that-must-not-be-used", false, fixture(), Path.of("unused"), transport);
         DisruptionFacts facts = run(client);
 
+        assertThat(client.modelName()).isEqualTo("recorded");
         assertThat(httpCalls.get()).isZero();
         assertThat(facts.expectedLength()).isEqualTo(Duration.ofMinutes(300));
         assertThat(facts.lengthConfidence()).isEqualTo(DisruptionFacts.Confidence.HIGH);
@@ -121,6 +122,7 @@ class RecordedModeTest {
 
             String recorded = answers.get(update.id() + "/step-2").content();
             assertThat(steps).extracting(InvestigatorStep::tool).contains("answer");
+            assertThat(steps).extracting(InvestigatorStep::model).containsOnly("recorded");
             InvestigatorStep answer = steps.stream()
                     .filter(step -> step.tool().equals("answer"))
                     .findFirst().orElseThrow();
@@ -149,6 +151,7 @@ class RecordedModeTest {
                 "live", "the-key", false, Map.of(), Path.of("unused"), transport);
         DisruptionFacts facts = run(client);
 
+        assertThat(client.modelName()).isEqualTo("auto");
         assertThat(httpCalls.get()).isEqualTo(1);
         assertThat(seenBody.toString()).contains("\"model\":\"auto\"");
         assertThat(facts.expectedLength()).isEqualTo(Duration.ofMinutes(300));

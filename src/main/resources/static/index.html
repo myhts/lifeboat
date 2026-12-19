@@ -5,48 +5,305 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lifeboat</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; color: #1b1f24; }
-    table { border-collapse: collapse; }
-    th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid #d0d7de; }
+    :root {
+      --bg: #0a0f15;
+      --panel: #101821;
+      --panel-2: #0d141c;
+      --line: #1e2a37;
+      --text: #dbe5ef;
+      --muted: #7d8ea0;
+      --accent: #f5a524;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    h1, h2 { margin: 0; font-weight: 600; }
+    h2 {
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .muted { color: var(--muted); }
+
+    /* Top bar: clock, timeline, start button */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.6rem 0.9rem;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    button#start {
+      background: var(--accent);
+      color: #10161d;
+      border: 0;
+      border-radius: 6px;
+      padding: 0.45rem 0.9rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button#start:disabled { opacity: 0.45; cursor: default; }
+    .clock {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+    .clock .label {
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    #clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.35rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+    .timeline {
+      position: relative;
+      flex: 1;
+      min-width: 120px;
+      height: 30px;
+    }
+    .timeline-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 14px;
+      height: 2px;
+      background: var(--line);
+      border-radius: 1px;
+    }
+    .timeline-mark {
+      position: absolute;
+      top: 9px;
+      width: 2px;
+      height: 12px;
+      margin-left: -1px;
+      background: var(--muted);
+      border-radius: 1px;
+    }
+    .timeline-cursor {
+      position: absolute;
+      top: 4px;
+      width: 2px;
+      height: 22px;
+      margin-left: -1px;
+      background: var(--accent);
+      border-radius: 1px;
+      transition: left 0.2s linear;
+    }
+    #status { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+    /* One screen: agents, phone, scoreboard */
+    .screen {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(270px, 0.9fr) minmax(0, 1.1fr);
+      gap: 0.75rem;
+      min-height: 55vh;
+      flex: 1;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      min-height: 0;
+      padding: 0.8rem;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    /* Left: agents at work */
+    #ops {
+      flex: 1;
+      min-height: 0;
+      max-height: 60vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .op {
+      display: flex;
+      gap: 0.55rem;
+      padding: 0.3rem 0.45rem;
+      background: var(--panel-2);
+      border-left: 2px solid var(--line);
+      border-radius: 3px;
+    }
+    .op.step { border-left-color: var(--accent); }
+    .op.alarm { border-left-color: #e5534b; }
+    .op-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+      padding-top: 1px;
+    }
+    .op-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; min-width: 0; }
+    .op-title { font-weight: 600; }
+    .op-detail { color: var(--muted); word-break: break-word; }
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.7rem;
+      padding: 0 0.35rem;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      color: var(--accent);
+    }
+
+    /* Middle: one passenger's phone */
+    #phone {
+      background: var(--panel-2);
+    }
+    #phone-name {
+      margin: 0;
+      font-weight: 600;
+      color: var(--text);
+    }
+    #phone-chat {
+      flex: 1;
+      min-height: 200px;
+      max-height: 60vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    .bubble {
+      align-self: flex-start;
+      max-width: 88%;
+      padding: 0.5rem 0.7rem;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 12px 12px 12px 4px;
+    }
+    .bubble-text { word-break: break-word; }
+    .bubble-meta {
+      margin-top: 0.2rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Right: scoreboard placeholder */
+    .placeholder {
+      flex: 1;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+    }
+
+    /* Flights below the main screen */
+    .flights { padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+    #summary { margin: 0.5rem 0; color: var(--muted); }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    section { margin: 1.5rem 0; }
-    #ops div { padding: 0.15rem 0; border-bottom: 1px solid #eaeef2; }
-    .step { font-family: ui-monospace, monospace; }
-    #phone .message { border: 1px solid #d0d7de; border-radius: 8px; padding: 0.75rem; max-width: 28rem; }
+
+    /* Narrow screen: only the phone shows */
+    @media (max-width: 700px) {
+      body { padding: 0; gap: 0; }
+      .topbar, .flights, .agents, .scoreboard { display: none; }
+      .screen { display: block; min-height: 100vh; }
+      #phone {
+        height: 100vh;
+        border: 0;
+        border-radius: 0;
+      }
+      #phone-chat { max-height: none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Lifeboat</h1>
-  <p>An invented airline with invented passengers. It has no link to any real airline.</p>
-
-  <section>
+  <header class="topbar">
+    <span class="brand">LIFEBOAT</span>
     <button id="start">Start replay</button>
+    <div class="clock">
+      <span class="label">Scenario clock</span>
+      <span id="clock">--:--</span>
+    </div>
+    <div class="timeline" aria-label="Replay timeline">
+      <div class="timeline-track"></div>
+      <div id="timeline-marks"></div>
+      <div class="timeline-cursor" id="timeline-cursor"></div>
+    </div>
     <span id="status">Replay not started.</span>
-  </section>
+  </header>
 
-  <section>
-    <h2>Operations</h2>
-    <div id="ops"><p id="ops-empty">Nothing yet.</p></div>
-  </section>
+  <main class="screen">
+    <section class="panel agents">
+      <h2>Agents at work</h2>
+      <div id="ops"><p id="ops-empty" class="muted">Nothing yet.</p></div>
+    </section>
 
-  <section id="phone">
-    <h2>Passenger phone</h2>
-    <p id="phone-name">Waiting for the replay to choose the passenger.</p>
-    <div id="phone-message" class="message">No message yet.</div>
-  </section>
+    <section id="phone" class="panel">
+      <h2>Passenger phone</h2>
+      <p id="phone-name" class="muted">Waiting for the replay to choose the passenger.</p>
+      <div id="phone-chat"><p id="phone-empty" class="muted">No message yet.</p></div>
+    </section>
 
-  <h2>Flights</h2>
-  <p id="summary">Loading flights...</p>
-  <table>
-    <thead>
-      <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Booked</th><th>Seats</th></tr>
-    </thead>
-    <tbody id="flights"></tbody>
-  </table>
+    <section class="panel scoreboard">
+      <h2>Scoreboard</h2>
+      <p class="muted">With Lifeboat and without, one dot per passenger.</p>
+      <div class="placeholder">Two grids of 9,000 dots arrive in slice 4.</div>
+    </section>
+  </main>
+
+  <section class="flights">
+    <h2>Flights</h2>
+    <p id="summary">Loading flights...</p>
+    <table>
+      <thead>
+        <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Booked</th><th>Seats</th></tr>
+      </thead>
+      <tbody id="flights"></tbody>
+    </table>
+  </section>
 
   <script>
     function time(isoDateTime) {
-      return isoDateTime.slice(11, 16);
+      return isoDateTime ? isoDateTime.slice(11, 16) : '';
     }
 
     function cell(row, text, className) {
@@ -100,45 +357,141 @@
         });
     });
 
-    let demo = null;
-    let latestMessage = null;
+    // Scenario clock and timeline: marks for replay updates, a cursor at the current scenario time.
+    const TIMELINE_SPAN_MS = 12 * 60 * 60 * 1000;
+    const clockEl = document.getElementById('clock');
+    const timelineMarksEl = document.getElementById('timeline-marks');
+    const timelineCursorEl = document.getElementById('timeline-cursor');
+    let timelineStart = null;
+    let timelineLatest = null;
+    const timelineMarks = [];
 
-    function renderPhone() {
-      if (!demo) return;
-      document.getElementById('phone-name').textContent =
-        demo.name + ' (' + demo.id + '), flight ' + demo.flightNumber;
-      document.getElementById('phone-message').textContent =
-        latestMessage || demo.message || 'No message yet.';
+    function markTime(iso) {
+      const ms = Date.parse(iso);
+      return Number.isNaN(ms) ? null : ms;
     }
 
-    function addOps(text, className) {
+    function positionOf(ms) {
+      if (timelineStart === null || ms === null) return 0;
+      const span = Math.max(timelineLatest - timelineStart, TIMELINE_SPAN_MS);
+      return Math.min(100, Math.max(0, ((ms - timelineStart) / span) * 100));
+    }
+
+    function renderTimeline() {
+      for (const mark of timelineMarks) {
+        mark.el.style.left = positionOf(mark.ms) + '%';
+      }
+      timelineCursorEl.style.left = positionOf(timelineLatest) + '%';
+    }
+
+    function advanceClock(iso) {
+      const ms = markTime(iso);
+      if (ms === null) return;
+      if (timelineStart === null) timelineStart = ms;
+      if (timelineLatest === null || ms > timelineLatest) timelineLatest = ms;
+      clockEl.textContent = time(iso);
+      renderTimeline();
+    }
+
+    function addTimelineMark(iso, label) {
+      const el = document.createElement('div');
+      el.className = 'timeline-mark';
+      el.title = label;
+      timelineMarksEl.appendChild(el);
+      timelineMarks.push({ ms: markTime(iso), el });
+      renderTimeline();
+    }
+
+    // Left column: each step and event as it happens.
+    function addOps(stamp, title, detail, badge, className) {
       const ops = document.getElementById('ops');
       const empty = document.getElementById('ops-empty');
       if (empty) empty.remove();
       const line = document.createElement('div');
-      line.textContent = text;
-      if (className) line.className = className;
+      line.className = 'op' + (className ? ' ' + className : '');
+      const timeEl = document.createElement('span');
+      timeEl.className = 'op-time';
+      timeEl.textContent = stamp;
+      line.appendChild(timeEl);
+      const body = document.createElement('span');
+      body.className = 'op-body';
+      const titleEl = document.createElement('span');
+      titleEl.className = 'op-title';
+      titleEl.textContent = title;
+      body.appendChild(titleEl);
+      if (badge) {
+        const badgeEl = document.createElement('span');
+        badgeEl.className = 'badge';
+        badgeEl.textContent = badge;
+        body.appendChild(badgeEl);
+      }
+      if (detail) {
+        const detailEl = document.createElement('span');
+        detailEl.className = 'op-detail';
+        detailEl.textContent = detail;
+        body.appendChild(detailEl);
+      }
+      line.appendChild(body);
       ops.appendChild(line);
+      ops.scrollTop = ops.scrollHeight;
+    }
+
+    // Middle column: the demo passenger's phone, one chat bubble per message.
+    let demo = null;
+    const bubbleKeys = new Set();
+
+    function renderPhoneHeader() {
+      if (!demo) return;
+      const nameEl = document.getElementById('phone-name');
+      nameEl.className = '';
+      nameEl.textContent = demo.name + ' · ' + demo.id + ' · flight ' + demo.flightNumber;
+    }
+
+    function addBubble(text, stamp, key) {
+      if (key) {
+        if (bubbleKeys.has(key)) return;
+        bubbleKeys.add(key);
+      }
+      const chat = document.getElementById('phone-chat');
+      const empty = document.getElementById('phone-empty');
+      if (empty) empty.remove();
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const textEl = document.createElement('div');
+      textEl.className = 'bubble-text';
+      textEl.textContent = text;
+      bubble.appendChild(textEl);
+      if (stamp) {
+        const meta = document.createElement('div');
+        meta.className = 'bubble-meta';
+        meta.textContent = stamp;
+        bubble.appendChild(meta);
+      }
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
     }
 
     function handleEvent(event) {
-      const data = event.data;
+      const data = event.data || {};
       const stamp = time(event.at);
+      advanceClock(event.at);
       switch (event.type) {
         case 'replay.update':
-          addOps(stamp + ' update ' + data.id + ': ' + data.text);
+          addTimelineMark(event.at, 'Update ' + data.id + ' at ' + stamp);
+          addOps(stamp, 'Update ' + data.id, data.text, null, 'update');
           break;
         case 'alarm.opened':
-          addOps(stamp + ' alarm opened: booking system breaker is ' + data.breaker);
+          addOps(stamp, 'Alarm opened', 'booking system breaker is ' + data.breaker, null, 'alarm');
           break;
         case 'alarm.takeover':
-          addOps(stamp + ' Lifeboat takes over (update ' + data.updateId + ')');
+          addOps(stamp, 'Lifeboat takes over', 'update ' + data.updateId, null, 'alarm');
           break;
         case 'investigator.step':
-          addOps(stamp + ' Investigator step ' + data.number + ' [' + data.tool + '] ' + data.result, 'step');
+          addOps(stamp, 'Investigator step ' + data.number + ' · ' + data.tool, data.result,
+            data.model || 'unknown', 'step');
           break;
         case 'facts.updated':
-          addOps(stamp + ' Facts: grounded ' + data.groundedFlights.join(', ') +
+          addOps(stamp, 'Facts updated', 'grounded ' + (data.groundedFlights || []).join(', ') +
             '; expected ' + data.expectedLengthMinutes + ' min (' + data.lengthConfidence +
             '); other airlines hit: ' + data.otherAirlinesHit +
             '; own systems working: ' + data.ownSystemsWorking +
@@ -146,22 +499,22 @@
           break;
         case 'demo.passenger':
           demo = data;
-          renderPhone();
-          addOps(stamp + ' Demo passenger: ' + data.name + ' on ' + data.flightNumber);
+          renderPhoneHeader();
+          addOps(stamp, 'Demo passenger', data.name + ' on ' + data.flightNumber);
           break;
         case 'seat.held':
-          addOps(stamp + ' Seat held: ' + data.seatId + ' on ' + data.carrier + ' ' +
+          addOps(stamp, 'Seat held', data.seatId + ' on ' + data.carrier + ' ' +
             data.flightNumber + ' to ' + data.destination + ' at ' + time(data.departure));
           break;
         case 'message.issued':
-          addOps(stamp + ' Message to ' + data.passengerId + ' (' + data.action + '): ' + data.text);
+          addOps(stamp, 'Message to ' + data.passengerId, data.text);
           if (demo && data.passengerId === demo.id) {
-            latestMessage = data.text;
-            renderPhone();
+            addBubble(data.text, stamp, data.passengerId + '|' + stamp + '|' + data.text);
           }
           break;
         case 'replay.finished':
           statusEl.textContent = 'Replay finished.';
+          addOps(stamp, 'Replay finished', '', null);
           break;
       }
     }
@@ -171,8 +524,11 @@
       .then(data => {
         if (data) {
           demo = data;
-          latestMessage = data.message;
-          renderPhone();
+          renderPhoneHeader();
+          if (data.message) {
+            const stamp = time(data.messageAt);
+            addBubble(data.message, stamp, data.id + '|' + stamp + '|' + data.message);
+          }
         }
       });
 

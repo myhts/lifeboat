@@ -26,8 +26,8 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
     }
 
     public static Map<String, Object> investigatorStep(InvestigatorStep step) {
-        return Map.of("number", step.number(), "tool", step.tool(), "arguments", step.arguments(),
-                "result", step.result(), "thought", step.thought());
+        return Map.of("number", step.number(), "model", step.model(), "tool", step.tool(),
+                "arguments", step.arguments(), "result", step.result(), "thought", step.thought());
     }
 
     public static Map<String, Object> factsUpdated(DisruptionFacts facts) {

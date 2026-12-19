@@ -78,6 +78,14 @@ What the source leaves open and the build can't start without. One line each; th
   player advances the one `ReplayClock` on its own thread and submits updates to the Conductor.
 - Recorded answers live in `src/main/resources/recorded/answers.json`; the live client writes each answer there when
   `LIFEBOAT_RECORD=true`, and tests use their own hand-written fixtures.
+- One screen, plain HTML, CSS and JavaScript, no framework. Dark control-room theme, one accent colour, system
+  fonts. On a narrow screen only the phone shows.
+- Top: the scenario clock and a timeline. Left: agents at work, each step appearing as it happens with its model
+  and time. Middle: one passenger's phone with chat bubbles. Right: the scoreboard.
+- The scoreboard is two grids of 9,000 dots, with Lifeboat and without, one dot per passenger, coloured by state
+  (at home, on the way, at the airport for nothing, rebooked). The stream sends one small state code per passenger
+  and only the changes. The "100 passengers" rule applies to passenger records, not to these codes.
+- Slice 3 builds the frame and the theme. Slice 4 builds the dot grids.
 
 ## Slices
 
@@ -92,12 +100,12 @@ Its pull request ticks its box.
       Done when: the flights page answers at a public link from the container in 512 MB.
       Done: https://lifeboat.fly.dev on Fly.io (app `lifeboat`, London, one 512 MB machine; `fly.toml`).
 - [x] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
-      · 240 min · after 2
+      · 300 min · after 2
       Done when: replay 1 plays; the breaker opens and wakes the Investigator; the Investigator fills the five facts
       from a live Fireworks call, keeping each step, and that answer is saved as a recorded answer; the same replay
       in recorded mode makes zero model calls; the Seat desk ranks and holds one seat; one passenger's message
       appears on the page as the replay plays (SSE); a slow or failing model falls back to rules.
-- [ ] 4. All passengers and the scoreboard (rows 5, 6, 8, 15) · 180 min · after 3
+- [ ] 4. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 3
       Done when: all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every
       change; the page shows both scoreboard numbers with and without Lifeboat, through one leaving-home rule.
 - [ ] 5. The Caseworker replies (rows 7, 9: phone view, 15, 13: visitor cap) · 150 min · after 4
@@ -132,4 +140,4 @@ What the source rules out, and what it never asks for. Each is a point for the n
 - Real SMS or WhatsApp sending; messages show only on the phone view: not asked
 - Deployment, Kubernetes, CI workflows: not asked
 - Persistence across restarts: not asked
-- Styling past usable, extra error cases: not asked
+- Styling past this design: not asked

@@ -5,4 +5,9 @@ package dev.lifeboat.investigator;
 public interface ModelClient {
 
     AssistantTurn complete(ModelRequest request);
+
+    /** The model name shown on the operations screen for each step. */
+    default String modelName() {
+        return "unknown";
+    }
 }

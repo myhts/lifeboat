@@ -39,13 +39,21 @@ class InvestigatorTest {
     }
 
     private static ModelClient scripted(Map<String, AssistantTurn> turns, AtomicInteger calls) {
-        return request -> {
-            calls.incrementAndGet();
-            AssistantTurn turn = turns.get(request.label());
-            if (turn == null) {
-                throw new IllegalStateException("no fixture for " + request.label());
+        return new ModelClient() {
+            @Override
+            public AssistantTurn complete(ModelRequest request) {
+                calls.incrementAndGet();
+                AssistantTurn turn = turns.get(request.label());
+                if (turn == null) {
+                    throw new IllegalStateException("no fixture for " + request.label());
+                }
+                return turn;
             }
-            return turn;
+
+            @Override
+            public String modelName() {
+                return "auto";
+            }
         };
     }
 
@@ -64,6 +72,7 @@ class InvestigatorTest {
 
         assertThat(steps).extracting(InvestigatorStep::tool)
                 .containsExactly("probe_booking_system", "probe_backup", "probe_other_airlines", "answer");
+        assertThat(steps).extracting(InvestigatorStep::model).containsOnly("auto");
         assertThat(steps.get(0).result()).contains("down");
         assertThat(steps.get(1).result()).isEqualTo(UPDATE.backup());
         assertThat(steps.get(2).result()).isEqualTo(UPDATE.otherAirlines());

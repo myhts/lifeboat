@@ -25,6 +25,7 @@ import tools.jackson.databind.node.ObjectNode;
 public final class FireworksModelClient implements ModelClient {
 
     public static final String URL = "https://api.fireworks.ai/inference/v1/chat/completions";
+    public static final String MODEL = "auto";
 
     private static final Map<String, String> TOOL_DESCRIPTIONS = Map.of(
             "probe_booking_system", "Check whether the airline's booking system responds.",
@@ -74,6 +75,11 @@ public final class FireworksModelClient implements ModelClient {
     }
 
     @Override
+    public String modelName() {
+        return MODEL;
+    }
+
+    @Override
     public AssistantTurn complete(ModelRequest request) {
         AssistantTurn turn = parse(transport.post(URL, apiKey, body(request)));
         if (record) {
@@ -87,7 +93,7 @@ public final class FireworksModelClient implements ModelClient {
 
     private String body(ModelRequest request) {
         ObjectNode root = Json.MAPPER.createObjectNode();
-        root.put("model", "auto");
+        root.put("model", MODEL);
         ArrayNode messages = root.putArray("messages");
         for (ChatMessage message : request.messages()) {
             ObjectNode node = messages.addObject();

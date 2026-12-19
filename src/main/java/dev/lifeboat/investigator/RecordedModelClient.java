@@ -29,6 +29,11 @@ public final class RecordedModelClient implements ModelClient {
     }
 
     @Override
+    public String modelName() {
+        return "recorded";
+    }
+
+    @Override
     public AssistantTurn complete(ModelRequest request) {
         AssistantTurn turn = answers.get(request.label());
         if (turn == null) {
