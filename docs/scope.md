@@ -3,9 +3,10 @@
 The plan for this piece of work, on one page. `/setup-project` drafted it from the source and the human cut it.
 `/implement scope` builds from it, one slice at a time. Edit it by hand when the work changes.
 
-- **Source:** `docs/brief.md`
+- **Source:** `docs/brief.md`, and `README.md` for the three agents
 - **Budget:** 2 days (16 working hours)
 - **Started:** 2026-12-19T06:37Z
+- **Architecture:** `docs/architecture.md`, decisions in `docs/adr/`
 
 ## What is built
 
@@ -14,53 +15,94 @@ Only what the source asks for. A row needs a line of the source.
 | # | The source says | Built | Proved by |
 |---|---|---|---|
 | 1 | "An invented airline held in memory: about 60 flights and 9,000 passengers, made from a fixed seed" | A generator with a fixed seed; flights, passengers and phone numbers in in-memory maps | `AirlineGeneratorTest`: same seed gives the same airline; the counts are as stated |
-| 2 | "An alarm: a circuit breaker on a fake booking system. When it opens, Lifeboat takes over" | A fake booking client whose health the replay sets, behind a breaker from the Resilience4j core module (`resilience4j-circuitbreaker`), built in code: no Spring Boot starter, no annotations. Takeover starts from the breaker's state-change event | `OutageTest`: replay 1's failures open the breaker, and the state-change event starts takeover |
-| 3 | "A replay that plays a disruption's updates in order, squeezing 6 to 11 hours into about 90 seconds" | A JSON file of timed updates; a player with an injectable clock and a speed factor | `ReplayPlayerTest` (fake clock): order kept, 6–11 h plays in about 90 s |
-| 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | A short loop, not one call: for each update it may probe the booking system, the backup and other airlines' status, at most five steps, then sets the five facts. Each step is kept for the operations screen. A Fireworks HTTP client on model `auto`; if tool calls don't work through `auto`, the loop asks for a JSON answer naming the next action | `FactReaderTest` with hand-written fixtures: the probes run in order, the loop stops at five steps, every step is kept, and the update gives the five facts; the JSON-action path gives the same result |
-| 5 | "Passenger plans: rank the passengers, find seats, hold one seat for each person, and work out what each is owed from a rules file" | A planner with the brief's ranking order (at the airport, onward connection, child alone, medical or mobility need, last flight of the day); a seat pool of the airline's later flights and invented seats on other airlines; a YAML rules file | `PassengerPlannerTest` on a fixed set of facts: ranking order, no seat held twice, owed amount from the rules file |
-| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A message per passenger, issued again only when their plan or the facts change | `MessagesTest`: a change gives a new message; no change, no message |
-| 7 | "Replies: a passenger answers in their own words, and the agent changes that passenger's plan" | A reply endpoint; the agent maps the text to one action from the fixed list | `ReplyTest` (hand-written fixture): "I can't travel before noon" changes that passenger's plan |
-| 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | Both numbers, from one disruption run with Lifeboat and against the baseline below | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
-| 9 | "Two screens, kept live by server-sent events: operations, and one passenger's phone" | One plain-JS page with two views and one SSE endpoint; the operations view shows the fact reader's steps | `SseEndpointTest`: a plan change reaches the stream. The page has no tests ("The page has no tests") |
-| 10 | "Limits on the agent: it picks only from a fixed list of actions, cancelling flights and the restart order need a click from a person, and if the model takes over 10 seconds or fails, plain rules carry on" | An action enum; a cancellation or restart order waits for approval; a 10 s timeout and any model failure fall back to a rules-based reader | `AgentLimitsTest`: an unknown action is refused, a cancellation waits for the click, a slow or failing model falls back to rules |
+| 2 | "An alarm: a circuit breaker on a fake booking system. When it opens, Lifeboat takes over" | A fake booking client whose health the replay sets, behind a breaker from the Resilience4j core module (`resilience4j-circuitbreaker`), built in code. The breaker only wakes the Investigator | `OutageTest`: replay 1's failures open the breaker, and the state-change event starts takeover |
+| 3 | "A replay that plays a disruption's updates in order, squeezing 6 to 11 hours into about 90 seconds" | A JSON file of timed updates; a player that owns the one `ReplayClock` and a speed factor | `ReplayPlayerTest` (manual clock): order kept, 6–11 h plays in about 90 s |
+| 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | The **Investigator**: a loop of at most five steps (probe the booking system, the backup, other airlines), then the five facts. Each step is kept for the operations screen. Recorded answers by default; Fireworks `auto` when live; rules fallback | `InvestigatorTest` on hand-written fixtures: probes in order, loop stops at five steps, every step kept, facts out, rules fallback; `RecordedModeTest`: zero HTTP calls |
+| 5 | "Passenger plans: rank the passengers, find seats, hold one seat for each person, and work out what each is owed from a rules file" | The **Seat desk**: rank from records (at the airport, onward connection, child alone, medical or mobility need, last flight of the day); a seat pool of later flights and invented seats on other airlines; owed from a YAML Rulebook | `SeatDeskTest`: ranking order, no seat held twice, owed from the Rulebook |
+| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger, issued again only when their plan or the facts change | `MessagesTest`: a change gives a new message; no change, no message |
+| 7 | "Replies: a passenger answers in their own words, and the agent changes that passenger's plan" | The **Caseworker**: a reply endpoint and the phone view; the agent maps free text to one action from the fixed list; the Seat desk applies it | `CaseworkerTest` (hand-written fixture): "I can't travel before noon" changes that passenger's plan |
+| 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One rule for when a passenger leaves home, used by both | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
+| 9 | "Two screens, kept live by server-sent events: operations, and one passenger's phone" | One plain-JS page with the operations view, one passenger's phone view and the scoreboard; SSE fed by the event log; the operations view shows each agent's steps | `SseEndpointTest`: a plan change reaches the stream. The page has no tests ("The page has no tests") |
+| 10 | "Limits on the agent: it picks only from a fixed list of actions, cancelling flights and the restart order need a click from a person, and if the model takes over 10 seconds or fails, plain rules carry on" | The Guard: an action list; cancellations and restart orders wait for the duty manager's click; a 10 s wall-clock timeout and any failure fall back to rules; the scenario clock pauses while a model call runs | `GuardTest`: an unknown action is refused, a cancellation waits for the click, a slow or failing model falls back to rules |
 | 11 | "A second replay where every airline is stopped: three ready plans (early, late and next-day restart), seats given out before the restart, offers sent in waves. It adds two scoreboard numbers" | The replay 2 file, three restart plans, offers in waves, peak booking requests per second at restart, top-ranked passengers seated | `Replay2Test`: three plans, waves, and both new numbers |
 | 12 | "It runs as one container in 512 MB of memory, reads its key from the environment" | The pack's Dockerfile; `FIREWORKS_API_KEY` from the environment | A smoke run: `docker run --memory 512m --memory-swap 512m`, and the page answers |
-| 13 | "caps live model calls for each visitor. Recorded mode plays both replays with no model calls" | Recorded mode (`LIFEBOAT_MODE=recorded`, the default) in slice 2; a per-visitor counter in slice 4 | `RecordedModeTest`: the replays run with zero HTTP calls; `VisitorCapTest`: the call after the cap falls to rules |
+| 13 | "caps live model calls for each visitor. Recorded mode plays both replays with no model calls" | Recorded mode (`LIFEBOAT_MODE=recorded`, the default) with saved answers for all three agents; a per-visitor counter when live | `RecordedModeTest`: the replays run with zero HTTP calls; `VisitorCapTest`: the call after the cap falls to rules |
+| 14 | README: "Strategist: tries a few plans in the simulator for a short, a medium and a long disruption, and puts forward the one that holds up in all three" | The **Strategist** agent, choosing from a fixed list of named plans; the Simulator plays each forward | `StrategistTest`: tries the plans, picks the one that holds up in all three, falls back to the default plan |
+| 15 | README: "Place in the queue comes from the airline's own records ... words can move a passenger back or sideways, never forward" | Seat desk ranks from records only; a Caseworker action may lower or change a plan, never raise its place; a claim that would goes to the duty manager | `PlaceTest`: a reply claiming a need does not move the passenger forward; "I can travel tomorrow" frees the seat |
 
 ## Decided
 
-What the source leaves open and the build can't start without. One line each.
+What the source leaves open and the build can't start without. One line each; the ADRs hold the reasons.
 
+- **Three agents, everything else plain code:** Investigator, Strategist and Caseworker call a model; seats, money,
+  ranking, message templates, Simulator, scoreboard, Guard and screens are plain code (ADR 0001).
+- **The Caseworker is the star of the demo:** a judge types to it from the phone view in their own words, as one
+  fixed demo passenger; three replies to try sit under the reply box: a real need, a lie, and "I can go tomorrow"
+  (ADR 0002). The Caseworker returns one action plus one short sentence to the passenger; the plan card is drawn by
+  plain code (ADR 0011).
+- **The Strategist shows its working:** the Simulator's numbers for each plan it tried, and one sentence of why it
+  chose (ADR 0011).
+- **Approvals:** an approval nobody clicks is given automatically after ten seconds, and the screen says the demo
+  timer did it (ADR 0010).
+- **Who goes first:** place comes from the airline's records; words never move a passenger forward; a claim that
+  would is flagged for the duty manager (ADR 0003).
+- **How the parts talk:** one Conductor calls each part directly, one step at a time; domain events are the
+  append-only record the screens and scoreboard read (ADR 0004).
+- **Who may change state:** one writer per kind — `Airline` read-only, `DisruptionFacts` Investigator, `SeatBook`
+  Seat desk, clock Replay, event log Conductor (ADR 0005).
+- **One clock:** one `ReplayClock` for all domain time; it pauses while a model call runs; the 10 s timeout is wall
+  time; replies and clicks join the Conductor's one queue (ADR 0006).
+- **The scoreboard:** one Simulator, two policies (with Lifeboat = logged decisions, without = baseline), one
+  leaving-home rule used by both sides (ADR 0007).
+- **Seams for a real airline:** named in `docs/architecture.md` now, created in code when a slice needs them
+  (ADR 0008).
+- **The second replay** is the last slice and is cut first (ADR 0009).
 - Live or recorded: set by `LIFEBOAT_MODE`. Recorded is the default, and also applies when there is no key.
 - A "visitor": an anonymous cookie id, counted in memory, capped at 20 live calls; after that, plain rules carry on.
 - The "without Lifeboat" baseline: the airline's public notice goes out three hours after the start, as in the real
-  event. Passengers who would leave home after it stay home; earlier ones travel. Rebooking starts when the systems
-  return.
-- Recorded answers: tests use hand-written fixtures. The recorded mode shown to visitors plays answers saved from real
+  event. Rebooking starts when the systems return.
+- Recorded answers: tests use hand-written fixtures. Recorded mode shown to visitors plays answers saved from real
   model runs; the live client saves each answer when `LIFEBOAT_RECORD=true`. The replay updates are written in our own
   words, modelled on the real ones, and the README says so.
 - The fixed action list: keep plan, hold seat, release seat, rebook to a flight, send message, flag for help, propose
   cancellation (needs a click), propose restart order (needs a click).
+- The fixed plan list for the Strategist: keep at home and rebook on other airlines; hold at home and restart; cancel.
 
 ## Slices
 
-Each slice is a thin path that works end to end and fits one pull request. Its pull request ticks its box.
+Each slice is a thin path that works end to end, fits one pull request, and ends with something visible on the page.
+Its pull request ticks its box.
 
-- [x] 1. A skeleton you can open (rows 1, 12) · 150 min
-      Done when: `./mvnw verify` passes; the page lists about 60 flights; the container answers inside 512 MB; and
-      the shared types and interfaces that slices 2 and 3 use exist: the flight and passenger types, a
-      `DisruptionFacts` record, and the `FactReader` and planner interfaces with empty implementations.
-- [ ] 2. The outage and the fact reader (rows 2, 3, 4, 10, 13: recorded mode) · 245 min · after 1
-      Done when: replay 1 opens the breaker, its state-change event starts takeover, and the fact reader's loop fills
-      the five facts in recorded mode with zero model calls, keeping each step; a slow or failing model falls back to
-      rules.
-- [ ] 3. Passenger plans, messages and the scoreboard (rows 5, 6, 8) · 200 min · after 1
-      Done when: from a fixed set of facts (not slice 2's output), passengers are ranked, seats held, messages issued,
-      and both scoreboard numbers shown with and without Lifeboat.
-- [ ] 4. The two screens and replies (rows 7, 9, 13: visitor cap) · 150 min · after 2 and 3
-      Done when: the operations and phone views update live during replay 1, the operations view shows the fact
-      reader's steps, a typed reply changes that passenger's plan, and live calls stop at the visitor cap.
-- [ ] 5. The second replay (row 11) · 100 min · after 4 · cut first
+- [x] 1. A skeleton you can open (rows 1, 12) · 150 min · **PR #2 is kept**: airline, flights page, container and
+      tests stay; the four placeholder types that predate the architecture (`FactReader`, `PassengerPlanner`, the
+      empty implementations, `PassengerPlan`, `Instruction`) are dropped before merge.
+      Done when: `./mvnw verify` passes; the page lists about 60 flights; the container answers inside 512 MB.
+- [ ] 2. Put the skeleton online (row 12) · 30 min · after 1
+      Done when: the flights page answers at a public link from the container in 512 MB. Host to be chosen.
+- [ ] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
+      · 240 min · after 2
+      Done when: replay 1 plays; the breaker opens and wakes the Investigator; the Investigator fills the five facts
+      from a live Fireworks call, keeping each step, and that answer is saved as a recorded answer; the same replay
+      in recorded mode makes zero model calls; the Seat desk ranks and holds one seat; one passenger's message
+      appears on the page as the replay plays (SSE); a slow or failing model falls back to rules.
+- [ ] 4. All passengers and the scoreboard (rows 5, 6, 8, 15) · 180 min · after 3
+      Done when: all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every
+      change; the page shows both scoreboard numbers with and without Lifeboat, through one leaving-home rule.
+- [ ] 5. The Caseworker replies (rows 7, 9: phone view, 15, 13: visitor cap) · 150 min · after 4
+      Done when: a judge types a reply as the fixed demo passenger on the phone view; three replies to try sit under
+      the box (a real need, a lie, "I can go tomorrow"); the Caseworker returns one action from the fixed list plus
+      one short sentence; the plan card, drawn by code, changes on the page; a claim that would move the passenger
+      forward is flagged for the duty manager, not accepted; live calls stop at the visitor cap.
+- [ ] 6. The Strategist and the duty manager (rows 14, 10: approvals) · 150 min · after 5
+      Done when: the Strategist tries the named plans in the Simulator for a short, medium and long disruption, shows
+      the Simulator's numbers for each and one sentence of why, and puts one forward; the operations screen shows the
+      plans tried; a cancellation or restart order waits for the duty manager's click, and if nobody clicks it is
+      given automatically after ten seconds with the screen saying the demo timer did it; the chosen plan drives the
+      Seat desk.
+- [ ] 7. Live mode and the whole replay (rows 10, 13, 12: key from the environment) · 60 min · after 6
+      Done when: replay 1 plays end to end with live Fireworks calls for all three agents, each agent's steps shown
+      on the operations screen, the Guard's limits visible, and the same replay in recorded mode with zero HTTP calls.
+- [ ] 8. The second replay (row 11) · 100 min · after 7 · **cut first**
       Done when: replay 2 plays in recorded mode with zero model calls and shows the two new scoreboard numbers.
 
 ## Not built
