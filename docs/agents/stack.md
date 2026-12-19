@@ -128,9 +128,10 @@ What Claude must not read in this repository: secrets, client data, personal dat
 
 ## Deploy
 
-- **Target:** not chosen yet. The brief asks only for one container in 512 MB (`docs/scope.md`, row 12); hosting it
-  is not built.
-- **Registry:** not set
-- **Cluster and namespaces:** not set
-- **Overlays:** not set
-- **Smoke e2e hosts:** not set
+- **Target:** Fly.io, app `lifeboat`, region London (`fly.toml`), one 512 MB shared machine. Live at
+  https://lifeboat.fly.dev
+- **Deploy:** after each slice merges: `fly deploy --ha=false --remote-only`
+- **Registry:** Fly.io builds the image remotely; no registry of our own
+- **Cluster and namespaces:** not used
+- **Overlays:** not used
+- **Smoke e2e hosts:** https://lifeboat.fly.dev
