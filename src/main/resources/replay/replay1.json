@@ -1,0 +1,149 @@
+{
+  "start": "2027-03-01T09:00",
+  "updates": [
+    {
+      "id": "u01",
+      "atSeconds": 0,
+      "text": "Our booking and check-in systems are down this morning. Flights departing between 13:00 and 15:30 are grounded. Engineers are investigating a problem at our cloud storage provider. Backup systems are carrying about a third of normal bookings.",
+      "bookingSystemHealthy": false,
+      "backup": "The backup is carrying about a third of normal bookings.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 240,
+        "lengthConfidence": "LOW",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": false,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u02",
+      "atSeconds": 600,
+      "text": "Booking and check-in remain unavailable. The backup is under strain and serving about a third of requests. The same afternoon flights are grounded.",
+      "bookingSystemHealthy": false,
+      "backup": "The backup is under strain and serving about a third of requests.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 300,
+        "lengthConfidence": "LOW",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": false,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u03",
+      "atSeconds": 1800,
+      "text": "Our cloud storage provider has confirmed a regional storage incident. We expect systems to be down for about six hours in total. Flights departing between 13:00 and 15:30 remain grounded.",
+      "bookingSystemHealthy": false,
+      "backup": "The backup is under strain and serving about a third of requests.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "MEDIUM",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": false,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u04",
+      "atSeconds": 3600,
+      "text": "Systems are still down. There is no change to the grounded flights or the expected recovery time.",
+      "bookingSystemHealthy": false,
+      "backup": "The backup is under strain and serving about a third of requests.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "MEDIUM",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": false,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u05",
+      "atSeconds": 7200,
+      "text": "Engineers are working with the cloud provider to bring storage back. Booking and check-in are still unavailable; the backup still carries a third of requests.",
+      "bookingSystemHealthy": false,
+      "backup": "The backup is under strain and serving about a third of requests.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "MEDIUM",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": false,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u06",
+      "atSeconds": 14400,
+      "text": "The cloud provider has restored storage in one region. Our systems are starting up; the grounded flights are unchanged.",
+      "bookingSystemHealthy": false,
+      "backup": "The backup is under strain and serving about a third of requests.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "MEDIUM",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": false,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u07",
+      "atSeconds": 21600,
+      "text": "Our booking and check-in systems are back online. Flights departing between 13:00 and 15:30 remain grounded for the day. We now expect the disruption to last about six hours from the start.",
+      "bookingSystemHealthy": true,
+      "backup": "The backup is healthy again and no longer needed.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "HIGH",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": true,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u08",
+      "atSeconds": 25200,
+      "text": "Systems are stable and normal operations have resumed for flights that are still scheduled. The afternoon flights grounded earlier will not operate today.",
+      "bookingSystemHealthy": true,
+      "backup": "The backup is healthy again and no longer needed.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "HIGH",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": true,
+        "airlineAtFault": false
+      }
+    },
+    {
+      "id": "u09",
+      "atSeconds": 28800,
+      "text": "Recovery is complete. Our systems are working, and the grounded flights stay cancelled for today.",
+      "bookingSystemHealthy": true,
+      "backup": "The backup is healthy again and no longer needed.",
+      "otherAirlines": "Other airlines report normal operations.",
+      "facts": {
+        "groundedFlights": ["ZZ119", "ZZ135", "ZZ158", "ZZ123", "ZZ151", "ZZ127", "ZZ103", "ZZ143"],
+        "expectedLengthMinutes": 360,
+        "lengthConfidence": "HIGH",
+        "otherAirlinesHit": false,
+        "ownSystemsWorking": true,
+        "airlineAtFault": false
+      }
+    }
+  ]
+}
