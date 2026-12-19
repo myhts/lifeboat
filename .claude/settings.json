@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "pipeline@kits": true,
+    "spring@kits": true
+  },
+  "extraKnownMarketplaces": {
+    "kits": {
+      "source": {
+        "source": "github",
+        "repo": "myhts/claude-kits"
+      }
+    }
+  }
+}

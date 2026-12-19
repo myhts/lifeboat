@@ -1,0 +1,14 @@
+# keys and local settings
+.env
+.env.*
+!.env.example
+
+# build output
+target/
+*.class
+
+# editors and macOS
+.idea/
+.vscode/
+*.iml
+.DS_Store
