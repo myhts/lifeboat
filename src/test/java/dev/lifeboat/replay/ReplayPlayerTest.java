@@ -2,12 +2,14 @@ package dev.lifeboat.replay;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.lifeboat.Json;
 import dev.lifeboat.facts.DisruptionFacts;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 class ReplayPlayerTest {
 
@@ -46,6 +48,21 @@ class ReplayPlayerTest {
         assertThat(script.updates()).extracting(ReplayUpdate::at).isSorted();
         Duration length = script.updates().getLast().at();
         assertThat(length).isBetween(Duration.ofHours(6), Duration.ofHours(11));
+    }
+
+    @Test
+    void malformedFactsAreRefused() {
+        JsonNode missingField = Json.MAPPER.readTree("""
+                {"groundedFlights":["ZZ101"],"expectedLengthMinutes":300,"lengthConfidence":"HIGH",
+                 "otherAirlinesHit":false,"airlineAtFault":false}""");
+        JsonNode wrongType = Json.MAPPER.readTree("""
+                {"groundedFlights":["ZZ101"],"expectedLengthMinutes":"300","lengthConfidence":"HIGH",
+                 "otherAirlinesHit":false,"ownSystemsWorking":false,"airlineAtFault":false}""");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> DisruptionFacts.fromJson(missingField))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> DisruptionFacts.fromJson(wrongType))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

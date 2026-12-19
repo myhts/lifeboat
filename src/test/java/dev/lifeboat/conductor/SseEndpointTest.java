@@ -3,6 +3,9 @@ package dev.lifeboat.conductor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.lifeboat.facts.DisruptionFacts;
+import dev.lifeboat.investigator.AssistantTurn;
+import dev.lifeboat.investigator.ModelClient;
+import dev.lifeboat.investigator.ToolCall;
 import dev.lifeboat.replay.ReplayUpdate;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -19,17 +22,43 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "server.shutdown=immediate")
+        properties = {"server.shutdown=immediate", "lifeboat.mode=recorded"})
+@Import(SseEndpointTest.Fixture.class)
 class SseEndpointTest {
+
+    private static final String ANSWER = """
+            {"groundedFlights":["ZZ119"],"expectedLengthMinutes":300,"lengthConfidence":"MEDIUM",
+             "otherAirlinesHit":false,"ownSystemsWorking":false,"airlineAtFault":false}""";
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Fixture {
+        @Bean
+        @Primary
+        ModelClient fixtureModelClient() {
+            return request -> switch (request.label()) {
+                case "u02/step-1" -> new AssistantTurn("",
+                        List.of(new ToolCall("c1", "probe_backup", "{}")));
+                case "u02/step-2" -> AssistantTurn.text(ANSWER);
+                default -> throw new IllegalStateException("unexpected model call " + request.label());
+            };
+        }
+    }
 
     @LocalServerPort
     private int port;
 
     @Autowired
     private Conductor conductor;
+
+    @Autowired
+    private EventLog eventLog;
 
     private static ReplayUpdate update(String id, boolean healthy) {
         return new ReplayUpdate(id, Duration.ZERO, "Booking systems are down.", healthy,
@@ -53,7 +82,12 @@ class SseEndpointTest {
                         .findFirst().orElse("");
             }
         });
-        Thread.sleep(200);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (eventLog.subscriberCount() == 0 && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertThat(eventLog.subscriberCount()).isGreaterThan(0);
+
         conductor.onUpdate(update("u01", false));
         conductor.onUpdate(update("u02", false));
 

@@ -30,19 +30,18 @@ public record ReplayScript(LocalDateTime start, List<ReplayUpdate> updates) {
         }
     }
 
-    private static ReplayUpdate update(JsonNode node) {
-        JsonNode f = node.get("facts");
-        List<String> grounded = new ArrayList<>();
-        for (JsonNode flight : f.get("groundedFlights")) {
-            grounded.add(flight.asString());
+    /** The scenario time of the update after this one, or null when it is the last. */
+    public LocalDateTime nextUpdateAfter(String id) {
+        for (int i = 0; i < updates.size(); i++) {
+            if (updates.get(i).id().equals(id)) {
+                return i + 1 < updates.size() ? start.plus(updates.get(i + 1).at()) : null;
+            }
         }
-        DisruptionFacts facts = new DisruptionFacts(
-                java.util.Set.copyOf(grounded),
-                Duration.ofMinutes(f.get("expectedLengthMinutes").asLong()),
-                DisruptionFacts.Confidence.valueOf(f.get("lengthConfidence").asString()),
-                f.get("otherAirlinesHit").asBoolean(),
-                f.get("ownSystemsWorking").asBoolean(),
-                f.get("airlineAtFault").asBoolean());
+        return null;
+    }
+
+    private static ReplayUpdate update(JsonNode node) {
+        DisruptionFacts facts = DisruptionFacts.fromJson(node.get("facts"));
         return new ReplayUpdate(
                 node.get("id").asString(),
                 Duration.ofSeconds(node.get("atSeconds").asLong()),

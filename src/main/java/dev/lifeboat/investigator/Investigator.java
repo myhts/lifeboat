@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The Investigator: reads an update, probes the booking system, the backup and other airlines in a loop of at most
@@ -17,6 +19,8 @@ public final class Investigator {
     public static final List<String> TOOLS = List.of(
             "probe_booking_system", "probe_backup", "probe_other_airlines");
     static final int MAX_STEPS = 5;
+    private static final Logger LOG = LoggerFactory.getLogger(Investigator.class);
+
     private static final String SYSTEM = """
             You are Lifeboat's Investigator. Read the airline's update, use the tools to check the booking system, \
             the backup and other airlines, then answer with JSON only: {"groundedFlights":["ZZ101"],\
@@ -54,7 +58,7 @@ public final class Investigator {
                     update.id() + "/step-" + step, List.copyOf(messages), TOOLS);
             Optional<AssistantTurn> answer = guard.complete(model, request);
             if (answer.isEmpty()) {
-                return fallback(update);
+                return fallback(update, "no answer from the model", false);
             }
             AssistantTurn turn = answer.get();
             if (turn.hasToolCalls()) {
@@ -72,9 +76,9 @@ public final class Investigator {
                 current = facts.get();
                 return current;
             }
-            return fallback(update);
+            return fallback(update, "unparseable JSON answer", true);
         }
-        return fallback(update);
+        return fallback(update, "step cap reached after " + MAX_STEPS + " steps", false);
     }
 
     private String probe(String tool, ReplayUpdate update) {
@@ -93,7 +97,12 @@ public final class Investigator {
         };
     }
 
-    private DisruptionFacts fallback(ReplayUpdate update) {
+    private DisruptionFacts fallback(ReplayUpdate update, String reason, boolean warn) {
+        if (warn) {
+            LOG.warn("Investigator falling back to rules for update {}: {}", update.id(), reason);
+        } else {
+            LOG.info("Investigator falling back to rules for update {}: {}", update.id(), reason);
+        }
         current = update.facts();
         return current;
     }

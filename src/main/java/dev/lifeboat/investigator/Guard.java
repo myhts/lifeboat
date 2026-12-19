@@ -9,6 +9,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Runs a model call with a wall-clock timeout while the scenario clock is paused. Any failure or timeout gives an
@@ -17,6 +19,8 @@ import java.util.concurrent.TimeoutException;
 public final class Guard {
 
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
+
+    private static final Logger LOG = LoggerFactory.getLogger(Guard.class);
 
     private final ReplayClock clock;
     private final Duration timeout;
@@ -36,12 +40,19 @@ public final class Guard {
         Future<AssistantTurn> future = executor.submit(() -> client.complete(request));
         try {
             return Optional.ofNullable(future.get(timeout.toMillis(), TimeUnit.MILLISECONDS));
-        } catch (TimeoutException | ExecutionException e) {
+        } catch (TimeoutException e) {
             future.cancel(true);
+            LOG.warn("Model call {} timed out after {}", request.label(), timeout, e);
+            return Optional.empty();
+        } catch (ExecutionException e) {
+            future.cancel(true);
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            LOG.warn("Model call {} failed", request.label(), cause);
             return Optional.empty();
         } catch (InterruptedException e) {
             future.cancel(true);
             Thread.currentThread().interrupt();
+            LOG.warn("Model call {} was interrupted", request.label(), e);
             return Optional.empty();
         } finally {
             clock.resume();

@@ -99,6 +99,18 @@ class InvestigatorTest {
     }
 
     @Test
+    void jsonMissingAFactFieldFallsBackToRules() {
+        ModelClient missingField = request -> AssistantTurn.text("""
+                {"groundedFlights":["ZZ101"],"expectedLengthMinutes":300,"lengthConfidence":"HIGH",
+                 "otherAirlinesHit":false,"airlineAtFault":false}""");
+
+        DisruptionFacts facts = investigator(missingField).investigate(UPDATE, DisruptionFacts.none(), step -> {
+        });
+
+        assertThat(facts).isEqualTo(REPLAY_FACTS);
+    }
+
+    @Test
     void aFailingModelFallsBackToRules() {
         ModelClient failing = request -> {
             throw new IllegalStateException("model down");

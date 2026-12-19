@@ -28,10 +28,6 @@ public final class RecordedModelClient implements ModelClient {
         }
     }
 
-    public static RecordedModelClient fromClasspath(String resource) {
-        return new RecordedModelClient(readClasspath(resource));
-    }
-
     @Override
     public AssistantTurn complete(ModelRequest request) {
         AssistantTurn turn = answers.get(request.label());

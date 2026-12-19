@@ -8,7 +8,6 @@ import java.util.Optional;
 public final class SeatBook {
 
     private final Map<String, Seat> heldBySeat = new LinkedHashMap<>();
-    private final Map<String, String> passengerBySeat = new LinkedHashMap<>();
     private final Map<String, Seat> seatByPassenger = new LinkedHashMap<>();
 
     public boolean hold(Seat seat, String passengerId) {
@@ -16,7 +15,6 @@ public final class SeatBook {
             return false;
         }
         heldBySeat.put(seat.id(), seat);
-        passengerBySeat.put(seat.id(), passengerId);
         seatByPassenger.put(passengerId, seat);
         return true;
     }

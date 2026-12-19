@@ -1,13 +1,11 @@
 package dev.lifeboat.conductor;
 
 import dev.lifeboat.airline.Airline;
-import dev.lifeboat.airline.Flight;
 import dev.lifeboat.airline.Passenger;
 import dev.lifeboat.alarm.Alarm;
 import dev.lifeboat.alarm.FakeBookingSystem;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.investigator.Investigator;
-import dev.lifeboat.investigator.InvestigatorStep;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayPlayer;
 import dev.lifeboat.replay.ReplayScript;
@@ -18,19 +16,22 @@ import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.SeatDesk;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * One queue, one thread: updates, the alarm's wake-up and every state change run here in order, and only the
  * Conductor appends to the event log (ADR 0004, ADR 0005).
  */
 public final class Conductor {
+
+    private static final Logger LOG = LoggerFactory.getLogger(Conductor.class);
 
     /** What the phone view shows for the one demo passenger. */
     public record Demo(String id, String name, String flightNumber, String message, LocalDateTime messageAt) {
@@ -50,6 +51,7 @@ public final class Conductor {
     private final FakeBookingSystem bookingSystem;
     private final Alarm alarm;
     private final ReplayScript script;
+    private final DemoSelector demoSelector;
     private final double speed;
     private final AtomicBoolean started = new AtomicBoolean();
     private final Set<String> loggedSeats = new HashSet<>();
@@ -70,6 +72,7 @@ public final class Conductor {
         this.bookingSystem = bookingSystem;
         this.alarm = new Alarm(bookingSystem, this::onAlarmOpen);
         this.script = script;
+        this.demoSelector = new DemoSelector(airline, seatDesk);
         this.speed = speed;
     }
 
@@ -79,8 +82,13 @@ public final class Conductor {
             return false;
         }
         Thread thread = new Thread(() -> {
-            new ReplayPlayer(clock, speed).play(script.updates(), this::onUpdate);
-            executor.execute(this::finish);
+            try {
+                new ReplayPlayer(clock, speed).play(script.updates(), this::onUpdate);
+            } catch (RuntimeException e) {
+                LOG.error("Replay failed", e);
+            } finally {
+                submit("replay.finished", this::finish);
+            }
         }, "replay");
         thread.setDaemon(true);
         thread.start();
@@ -93,12 +101,12 @@ public final class Conductor {
 
     /** Called from the replay thread; the work joins the Conductor's one queue. */
     void onUpdate(ReplayUpdate update) {
-        executor.execute(() -> handleUpdate(update));
+        submit("replay.update " + update.id(), () -> handleUpdate(update));
     }
 
     private void handleUpdate(ReplayUpdate update) {
         lastUpdate = update;
-        log.append(clock.now(), "replay.update", Map.of("id", update.id(), "text", update.text()));
+        log.append(clock.now(), "replay.update", DomainEvent.replayUpdate(update));
         bookingSystem.setHealthy(update.bookingSystemHealthy());
         alarm.check();
         if (takeover) {
@@ -108,8 +116,8 @@ public final class Conductor {
 
     private void onAlarmOpen() {
         ReplayUpdate trigger = lastUpdate;
-        log.append(clock.now(), "alarm.opened", Map.of("breaker", alarm.state()));
-        executor.execute(() -> takeover(trigger));
+        log.append(clock.now(), "alarm.opened", DomainEvent.alarmOpened(alarm.state()));
+        submit("alarm.takeover", () -> takeover(trigger));
     }
 
     private void takeover(ReplayUpdate trigger) {
@@ -117,19 +125,27 @@ public final class Conductor {
             return;
         }
         takeover = true;
-        log.append(clock.now(), "alarm.takeover", Map.of("updateId", trigger.id()));
-        investigateAndPlan(trigger);
+        try {
+            log.append(clock.now(), "alarm.takeover", DomainEvent.alarmTakeover(trigger.id()));
+            investigateAndPlan(trigger);
+        } catch (RuntimeException e) {
+            takeover = false;
+            throw e;
+        }
     }
 
     private void investigateAndPlan(ReplayUpdate update) {
         DisruptionFacts facts = investigator.investigate(update, investigator.facts(),
-                step -> log.append(clock.now(), "investigator.step", stepData(step)));
-        log.append(clock.now(), "facts.updated", factsData(facts));
+                step -> log.append(clock.now(), "investigator.step", DomainEvent.investigatorStep(step)));
+        log.append(clock.now(), "facts.updated", DomainEvent.factsUpdated(facts));
         if (facts.groundedFlights().isEmpty()) {
             return;
         }
         if (demo == null) {
-            chooseDemo(facts);
+            demoSelector.select(facts).ifPresent(passenger -> {
+                demo = new Demo(passenger.id(), passenger.name(), passenger.flightNumber(), null, null);
+                log.append(clock.now(), "demo.passenger", DomainEvent.demoPassenger(passenger));
+            });
         }
         if (demo == null) {
             return;
@@ -138,68 +154,33 @@ public final class Conductor {
         if (!facts.groundedFlights().contains(passenger.flightNumber())) {
             return;
         }
-        Plan plan = seatDesk.planFor(passenger, facts, nextUpdateAt(update));
+        Plan plan = seatDesk.planFor(passenger, facts, script.nextUpdateAfter(update.id()));
         if (plan.seat() != null && loggedSeats.add(plan.seat().id())) {
-            log.append(clock.now(), "seat.held", Map.of(
-                    "passengerId", passenger.id(),
-                    "seatId", plan.seat().id(),
-                    "carrier", plan.seat().carrier(),
-                    "flightNumber", plan.seat().flightNumber(),
-                    "destination", plan.seat().destination(),
-                    "departure", plan.seat().departure().toString()));
+            log.append(clock.now(), "seat.held", DomainEvent.seatHeld(passenger, plan.seat()));
         }
         Optional<Message> message = messages.issue(passenger, plan, facts, clock.now());
         message.ifPresent(m -> {
             demo = new Demo(passenger.id(), passenger.name(), passenger.flightNumber(), m.text(), m.issuedAt());
-            log.append(clock.now(), "message.issued", Map.of(
-                    "passengerId", m.passengerId(),
-                    "action", m.action().name(),
-                    "text", m.text()));
+            log.append(clock.now(), "message.issued", DomainEvent.messageIssued(m));
         });
     }
 
-    private void chooseDemo(DisruptionFacts facts) {
-        String firstGrounded = airline.flights().stream()
-                .filter(flight -> facts.groundedFlights().contains(flight.number()))
-                .map(Flight::number)
-                .findFirst()
-                .orElse(null);
-        if (firstGrounded == null) {
-            return;
-        }
-        seatDesk.topRanked(firstGrounded).ifPresent(passenger -> {
-            demo = new Demo(passenger.id(), passenger.name(), passenger.flightNumber(), null, null);
-            log.append(clock.now(), "demo.passenger", Map.of(
-                    "id", passenger.id(), "name", passenger.name(), "flightNumber", passenger.flightNumber()));
-        });
-    }
-
-    private LocalDateTime nextUpdateAt(ReplayUpdate update) {
-        List<ReplayUpdate> all = script.updates();
-        for (int i = 0; i < all.size(); i++) {
-            if (all.get(i).id().equals(update.id())) {
-                return i + 1 < all.size() ? script.start().plus(all.get(i + 1).at()) : null;
+    private void submit(String task, Runnable work) {
+        executor.execute(() -> {
+            try {
+                work.run();
+            } catch (RuntimeException e) {
+                LOG.error("Conductor task failed: {}", task, e);
+                try {
+                    log.append(clock.now(), "error", DomainEvent.error(task, e));
+                } catch (RuntimeException appendFailure) {
+                    LOG.error("Could not append error event for {}", task, appendFailure);
+                }
             }
-        }
-        return null;
+        });
     }
 
     private void finish() {
         log.append(clock.now(), "replay.finished", Map.of());
-    }
-
-    private static Map<String, Object> stepData(InvestigatorStep step) {
-        return Map.of("number", step.number(), "tool", step.tool(), "arguments", step.arguments(),
-                "result", step.result(), "thought", step.thought());
-    }
-
-    private static Map<String, Object> factsData(DisruptionFacts facts) {
-        return Map.of(
-                "groundedFlights", List.copyOf(facts.groundedFlights()),
-                "expectedLengthMinutes", facts.expectedLength().toMinutes(),
-                "lengthConfidence", facts.lengthConfidence().name(),
-                "otherAirlinesHit", facts.otherAirlinesHit(),
-                "ownSystemsWorking", facts.ownSystemsWorking(),
-                "airlineAtFault", facts.airlineAtFault());
     }
 }

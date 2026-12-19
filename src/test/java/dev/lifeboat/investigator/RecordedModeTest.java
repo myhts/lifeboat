@@ -6,10 +6,12 @@ import dev.lifeboat.Json;
 import dev.lifeboat.alarm.FakeBookingSystem;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.replay.ReplayClock;
+import dev.lifeboat.replay.ReplayScript;
 import dev.lifeboat.replay.ReplayUpdate;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,6 +92,42 @@ class RecordedModeTest {
                 "recorded", "key", false, Map.of(), Path.of("unused"), transport);
 
         assertThat(run(client)).isEqualTo(REPLAY_FACTS);
+        assertThat(httpCalls.get()).isZero();
+    }
+
+    @Test
+    void replayOneFromU02OnwardPlaysEveryRecordedAnswerWithZeroHttpCalls() {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        Map<String, AssistantTurn> answers = RecordedModelClient.readClasspath("/recorded/answers.json");
+        AtomicInteger httpCalls = new AtomicInteger();
+        HttpTransport transport = (url, key, body) -> {
+            httpCalls.incrementAndGet();
+            throw new AssertionError("no HTTP call in recorded mode");
+        };
+        ModelClient client = ModelClients.create(
+                "recorded", "key", false, answers, Path.of("unused"), transport);
+        Investigator investigator = new Investigator(
+                new Guard(clock, Duration.ofSeconds(1)), client, new FakeBookingSystem());
+
+        List<ReplayUpdate> updates = script.updates().stream()
+                .filter(update -> !update.id().equals("u01"))
+                .toList();
+        assertThat(updates).isNotEmpty();
+        DisruptionFacts factsSoFar = DisruptionFacts.none();
+        for (ReplayUpdate update : updates) {
+            assertThat(answers).containsKeys(update.id() + "/step-1", update.id() + "/step-2");
+            List<InvestigatorStep> steps = new ArrayList<>();
+            factsSoFar = investigator.investigate(update, factsSoFar, steps::add);
+
+            String recorded = answers.get(update.id() + "/step-2").content();
+            assertThat(steps).extracting(InvestigatorStep::tool).contains("answer");
+            InvestigatorStep answer = steps.stream()
+                    .filter(step -> step.tool().equals("answer"))
+                    .findFirst().orElseThrow();
+            assertThat(answer.result()).isEqualTo(recorded);
+            assertThat(factsSoFar).isEqualTo(
+                    DisruptionFacts.fromJson(Json.MAPPER.readTree(recorded)));
+        }
         assertThat(httpCalls.get()).isZero();
     }
 
