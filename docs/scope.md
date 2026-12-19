@@ -70,6 +70,14 @@ What the source leaves open and the build can't start without. One line each; th
 - The fixed action list: keep plan, hold seat, release seat, rebook to a flight, send message, flag for help, propose
   cancellation (needs a click), propose restart order (needs a click).
 - The fixed plan list for the Strategist: keep at home and rebook on other airlines; hold at home and restart; cancel.
+- Replay 1 starts when the page's Start replay button calls `POST /api/replay`; playing a replay that has already
+  played is refused. The demo passenger is the top-ranked passenger on the first flight grounded in replay 1, exposed
+  by `GET /api/demo` and by events. Replay 1's updates are written in our own words, modelled on the cloud outage,
+  and include the booking system's health so the breaker opens.
+- One Conductor owns a single-thread queue and is the only writer of the event log; SSE reads the log. The replay
+  player advances the one `ReplayClock` on its own thread and submits updates to the Conductor.
+- Recorded answers live in `src/main/resources/recorded/answers.json`; the live client writes each answer there when
+  `LIFEBOAT_RECORD=true`, and tests use their own hand-written fixtures.
 
 ## Slices
 
@@ -83,7 +91,7 @@ Its pull request ticks its box.
 - [x] 2. Put the skeleton online (row 12) · 30 min · after 1
       Done when: the flights page answers at a public link from the container in 512 MB.
       Done: https://lifeboat.fly.dev on Fly.io (app `lifeboat`, London, one 512 MB machine; `fly.toml`).
-- [ ] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
+- [x] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
       · 240 min · after 2
       Done when: replay 1 plays; the breaker opens and wakes the Investigator; the Investigator fills the five facts
       from a live Fireworks call, keeping each step, and that answer is saved as a recorded answer; the same replay

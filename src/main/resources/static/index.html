@@ -9,11 +9,33 @@
     table { border-collapse: collapse; }
     th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid #d0d7de; }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    section { margin: 1.5rem 0; }
+    #ops div { padding: 0.15rem 0; border-bottom: 1px solid #eaeef2; }
+    .step { font-family: ui-monospace, monospace; }
+    #phone .message { border: 1px solid #d0d7de; border-radius: 8px; padding: 0.75rem; max-width: 28rem; }
   </style>
 </head>
 <body>
   <h1>Lifeboat</h1>
   <p>An invented airline with invented passengers. It has no link to any real airline.</p>
+
+  <section>
+    <button id="start">Start replay</button>
+    <span id="status">Replay not started.</span>
+  </section>
+
+  <section>
+    <h2>Operations</h2>
+    <div id="ops"><p id="ops-empty">Nothing yet.</p></div>
+  </section>
+
+  <section id="phone">
+    <h2>Passenger phone</h2>
+    <p id="phone-name">Waiting for the replay to choose the passenger.</p>
+    <div id="phone-message" class="message">No message yet.</div>
+  </section>
+
+  <h2>Flights</h2>
   <p id="summary">Loading flights...</p>
   <table>
     <thead>
@@ -21,6 +43,7 @@
     </thead>
     <tbody id="flights"></tbody>
   </table>
+
   <script>
     function time(isoDateTime) {
       return isoDateTime.slice(11, 16);
@@ -57,6 +80,110 @@
       .catch(error => {
         document.getElementById('summary').textContent = 'Could not load the flights: ' + error.message;
       });
+
+    const statusEl = document.getElementById('status');
+    const startButton = document.getElementById('start');
+    startButton.addEventListener('click', () => {
+      startButton.disabled = true;
+      fetch('/api/replay', { method: 'POST' })
+        .then(response => {
+          if (response.status === 409) {
+            statusEl.textContent = 'This replay has already been played.';
+          } else if (!response.ok) {
+            statusEl.textContent = 'Could not start the replay: ' + response.status;
+          } else {
+            statusEl.textContent = 'Replay playing...';
+          }
+        })
+        .catch(error => {
+          statusEl.textContent = 'Could not start the replay: ' + error.message;
+        });
+    });
+
+    let demo = null;
+    let latestMessage = null;
+
+    function renderPhone() {
+      if (!demo) return;
+      document.getElementById('phone-name').textContent =
+        demo.name + ' (' + demo.id + '), flight ' + demo.flightNumber;
+      document.getElementById('phone-message').textContent =
+        latestMessage || demo.message || 'No message yet.';
+    }
+
+    function addOps(text, className) {
+      const ops = document.getElementById('ops');
+      const empty = document.getElementById('ops-empty');
+      if (empty) empty.remove();
+      const line = document.createElement('div');
+      line.textContent = text;
+      if (className) line.className = className;
+      ops.appendChild(line);
+    }
+
+    function handleEvent(event) {
+      const data = event.data;
+      const stamp = time(event.at);
+      switch (event.type) {
+        case 'replay.update':
+          addOps(stamp + ' update ' + data.id + ': ' + data.text);
+          break;
+        case 'alarm.opened':
+          addOps(stamp + ' alarm opened: booking system breaker is ' + data.breaker);
+          break;
+        case 'alarm.takeover':
+          addOps(stamp + ' Lifeboat takes over (update ' + data.updateId + ')');
+          break;
+        case 'investigator.step':
+          addOps(stamp + ' Investigator step ' + data.number + ' [' + data.tool + '] ' + data.result, 'step');
+          break;
+        case 'facts.updated':
+          addOps(stamp + ' Facts: grounded ' + data.groundedFlights.join(', ') +
+            '; expected ' + data.expectedLengthMinutes + ' min (' + data.lengthConfidence +
+            '); other airlines hit: ' + data.otherAirlinesHit +
+            '; own systems working: ' + data.ownSystemsWorking +
+            '; airline at fault: ' + data.airlineAtFault);
+          break;
+        case 'demo.passenger':
+          demo = data;
+          renderPhone();
+          addOps(stamp + ' Demo passenger: ' + data.name + ' on ' + data.flightNumber);
+          break;
+        case 'seat.held':
+          addOps(stamp + ' Seat held: ' + data.seatId + ' on ' + data.carrier + ' ' +
+            data.flightNumber + ' to ' + data.destination + ' at ' + time(data.departure));
+          break;
+        case 'message.issued':
+          addOps(stamp + ' Message to ' + data.passengerId + ' (' + data.action + '): ' + data.text);
+          if (demo && data.passengerId === demo.id) {
+            latestMessage = data.text;
+            renderPhone();
+          }
+          break;
+        case 'replay.finished':
+          statusEl.textContent = 'Replay finished.';
+          break;
+      }
+    }
+
+    fetch('/api/demo')
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data) {
+          demo = data;
+          latestMessage = data.message;
+          renderPhone();
+        }
+      });
+
+    const stream = new EventSource('/api/events');
+    stream.addEventListener('domain', message => {
+      try {
+        handleEvent(JSON.parse(message.data));
+      } catch (error) {
+        console.error('bad event', error);
+      }
+    });
   </script>
 </body>
 </html>

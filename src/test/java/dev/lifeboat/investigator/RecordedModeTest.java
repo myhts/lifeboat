@@ -2,6 +2,7 @@ package dev.lifeboat.investigator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.lifeboat.Json;
 import dev.lifeboat.alarm.FakeBookingSystem;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.replay.ReplayClock;
@@ -14,6 +15,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.core.type.TypeReference;
 
 class RecordedModeTest {
 
@@ -111,5 +114,24 @@ class RecordedModeTest {
         assertThat(httpCalls.get()).isEqualTo(1);
         assertThat(seenBody.toString()).contains("\"model\":\"auto\"");
         assertThat(facts.expectedLength()).isEqualTo(Duration.ofMinutes(300));
+    }
+
+    @Test
+    void recordingSavesEachAnswerSoRecordedModeCanReplayIt(@TempDir Path dir) {
+        Path file = dir.resolve("answers.json");
+        String response = "{\"choices\":[{\"message\":{\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\","
+                + "\"type\":\"function\",\"function\":{\"name\":\"probe_backup\",\"arguments\":\"{}\"}}]}}]}";
+        FireworksModelClient live = new FireworksModelClient(
+                "the-key", (url, key, body) -> response, true, file);
+
+        AssistantTurn saved = live.complete(
+                new ModelRequest("u01/step-1", List.of(), List.of("probe_backup")));
+
+        Map<String, AssistantTurn> reloaded =
+                Json.MAPPER.readValue(file, new TypeReference<Map<String, AssistantTurn>>() {
+                });
+        assertThat(reloaded.get("u01/step-1")).isEqualTo(saved);
+        assertThat(new RecordedModelClient(reloaded).complete(
+                new ModelRequest("u01/step-1", List.of(), List.of()))).isEqualTo(saved);
     }
 }

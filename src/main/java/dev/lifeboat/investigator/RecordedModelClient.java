@@ -16,16 +16,20 @@ public final class RecordedModelClient implements ModelClient {
         this.answers = Map.copyOf(answers);
     }
 
-    public static RecordedModelClient fromClasspath(String resource) {
+    public static Map<String, AssistantTurn> readClasspath(String resource) {
         try (InputStream in = RecordedModelClient.class.getResourceAsStream(resource)) {
             if (in == null) {
-                return new RecordedModelClient(Map.of());
+                return Map.of();
             }
-            return new RecordedModelClient(Json.MAPPER.readValue(in, new TypeReference<>() {
-            }));
+            return Json.MAPPER.readValue(in, new TypeReference<>() {
+            });
         } catch (IOException e) {
             throw new IllegalStateException("could not read recorded answers " + resource, e);
         }
+    }
+
+    public static RecordedModelClient fromClasspath(String resource) {
+        return new RecordedModelClient(readClasspath(resource));
     }
 
     @Override
