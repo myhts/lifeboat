@@ -1,0 +1,52 @@
+package dev.lifeboat.seatdesk;
+
+import dev.lifeboat.airline.Passenger;
+import dev.lifeboat.facts.DisruptionFacts;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/** Plain template messages: come, wait at home or cancelled, with the time of the next update. */
+public final class Messages {
+
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    private record Issued(Plan plan, DisruptionFacts facts) {
+    }
+
+    private final Map<String, Issued> lastByPassenger = new HashMap<>();
+
+    /** Issues a new message only when the passenger's plan or the facts changed. */
+    public Optional<Message> issue(Passenger passenger, Plan plan, DisruptionFacts facts, LocalDateTime now) {
+        Issued last = lastByPassenger.get(passenger.id());
+        if (last != null && samePlan(last.plan(), plan) && last.facts().equals(facts)) {
+            return Optional.empty();
+        }
+        Message message = new Message(passenger.id(), plan.action(), template(passenger, plan), now, facts);
+        lastByPassenger.put(passenger.id(), new Issued(plan, facts));
+        return Optional.of(message);
+    }
+
+    private static boolean samePlan(Plan a, Plan b) {
+        return a.action() == b.action() && Objects.equals(a.seat(), b.seat());
+    }
+
+    private static String template(Passenger passenger, Plan plan) {
+        String next = plan.nextUpdateAt() == null
+                ? "No further update is scheduled."
+                : "Next update at " + TIME.format(plan.nextUpdateAt()) + ".";
+        return switch (plan.action()) {
+            case COME -> "Your flight " + passenger.flightNumber() + " is cancelled. We have held seat "
+                    + plan.seat().id() + " on " + plan.seat().carrier() + " " + plan.seat().flightNumber()
+                    + " to " + plan.seat().destination() + " at " + TIME.format(plan.seat().departure())
+                    + ". Please come to the airport for that flight. " + next;
+            case WAIT_AT_HOME -> "Your flight " + passenger.flightNumber()
+                    + " is cancelled. Please wait at home and do not travel to the airport yet. " + next;
+            case CANCELLED -> "Your flight " + passenger.flightNumber()
+                    + " is cancelled and we could not find another seat. " + next;
+        };
+    }
+}
