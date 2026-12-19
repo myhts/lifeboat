@@ -59,6 +59,9 @@ What the source leaves open and the build can't start without. One line each; th
 - **The second replay** is the last slice and is cut first (ADR 0009).
 - Live or recorded: set by `LIFEBOAT_MODE`. Recorded is the default, and also applies when there is no key.
 - A "visitor": an anonymous cookie id, counted in memory, capped at 20 live calls; after that, plain rules carry on.
+- One total cap of 300 live model calls a day across all visitors, kept in memory; after it, every agent uses
+  recorded answers or plain rules, and the screen says so.
+- No endpoint returns more than 100 passengers in one response, and the live stream sends only what changed.
 - The "without Lifeboat" baseline: the airline's public notice goes out three hours after the start, as in the real
   event. Rebooking starts when the systems return.
 - Recorded answers: tests use hand-written fixtures. Recorded mode shown to visitors plays answers saved from real
@@ -93,7 +96,9 @@ Its pull request ticks its box.
       Done when: a judge types a reply as the fixed demo passenger on the phone view; three replies to try sit under
       the box (a real need, a lie, "I can go tomorrow"); the Caseworker returns one action from the fixed list plus
       one short sentence; the plan card, drawn by code, changes on the page; a claim that would move the passenger
-      forward is flagged for the duty manager, not accepted; live calls stop at the visitor cap.
+      forward is flagged for the duty manager, not accepted; live calls stop at the visitor cap, and at the total
+      cap of 300 live model calls a day across all visitors (kept in memory); after the total cap every agent uses
+      recorded answers or plain rules, and the screen says so.
 - [ ] 6. The Strategist and the duty manager (rows 14, 10: approvals) · 150 min · after 5
       Done when: the Strategist tries the named plans in the Simulator for a short, medium and long disruption, shows
       the Simulator's numbers for each and one sentence of why, and puts one forward; the operations screen shows the
