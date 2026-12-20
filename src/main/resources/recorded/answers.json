@@ -2,15 +2,15 @@
   "u02/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_954d479588184a9f8b80def9",
+      "id" : "chatcmpl-tool-b4603e14234c6f84",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "call_b2560b34859a4c0ea71fe799",
+      "id" : "chatcmpl-tool-813f0ba708515bf4",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "call_3db069bd09af40bd9d1097cf",
+      "id" : "chatcmpl-tool-9b23e57aec5d6138",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
@@ -22,15 +22,15 @@
   "u03/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_a1dd0914d57e40a5b6761bfe",
+      "id" : "call_4a66bba8796a42548389d5f8",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "call_ebf6ff51a2ca446fb18f8be4",
+      "id" : "call_02431feaa82c405f934f48c4",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "call_a4e474a0563349a38436e134",
+      "id" : "call_db7d0d28683c4a7685b30473",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
@@ -42,15 +42,15 @@
   "u04/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_7bd4d363b69045d2be2bf0be",
+      "id" : "call_7e77050bf37f4c028edd67a2",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "call_e3fbf0f2f6fc40f390288d5b",
+      "id" : "call_955c7a5f700d409185cb55e2",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "call_ea7a382ca088472d9851c69f",
+      "id" : "call_d0946f64fb654507ae09df23",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
@@ -62,15 +62,15 @@
   "u05/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "chatcmpl-tool-855b59f4903c4c1e",
+      "id" : "call_0a4d03f0e22b4281b0c4b9e4",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "chatcmpl-tool-9962f0da6dd61ac2",
+      "id" : "call_6dadab121cd34eca8a3b360d",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "chatcmpl-tool-bfab50cdc24e3662",
+      "id" : "call_134581a5703849b3b6f88905",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
@@ -82,15 +82,15 @@
   "u06/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_00c87d64ed584b7b9c8345e3",
+      "id" : "call_77077e2db233406c9816f0d3",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "call_0f53bf3bf82e4588a0cba28e",
+      "id" : "call_522acaecc4f045d0ac3a0579",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "call_9d27a035dd3b49d3847d5f7b",
+      "id" : "call_eb0d6c4658e84ca8838b5b39",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
@@ -102,81 +102,85 @@
   "u07/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_3435c591a32145e3b67f5a46",
+      "id" : "call_dc783711429b49c5b7fd7d22",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "call_1d6ba104f0a74ae3920b1c52",
+      "id" : "call_84fbeeb9c6774c1d9a03af7f",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "call_28d5974832d0474fa0f0cafe",
+      "id" : "call_ba0d088bd74f429f8a4df57c",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
   },
   "u07/step-2" : {
-    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":true}",
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
     "toolCalls" : [ ]
   },
   "u08/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "chatcmpl-tool-8b5087ffbde68896",
+      "id" : "call_2c99432de1994425855e4571",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "chatcmpl-tool-a2ba9561108105da",
+      "id" : "call_1a550bfd3b784ce39cf0a094",
       "name" : "probe_backup",
       "arguments" : "{}"
     }, {
-      "id" : "chatcmpl-tool-8f8a91e16ed7ec5e",
+      "id" : "call_126a890ab6ca402e9dd79dea",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
   },
   "u08/step-2" : {
-    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":true}",
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
     "toolCalls" : [ ]
   },
   "u09/step-1" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_da3e46c9494646d0abadc77b",
+      "id" : "call_2bd20007a29849bd97970658",
       "name" : "probe_booking_system",
       "arguments" : "{}"
     }, {
-      "id" : "call_323d8858fe9241e8938a1779",
+      "id" : "call_ac32fa7fce224d879f401384",
+      "name" : "probe_backup",
+      "arguments" : "{}"
+    }, {
+      "id" : "call_28197559a9cc4ee08bf3f702",
       "name" : "probe_other_airlines",
       "arguments" : "{}"
     } ]
   },
   "u09/step-2" : {
-    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":true}",
+    "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
     "toolCalls" : [ ]
   },
   "reply/6fdf8809db544d3b" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_b7c23903a14f44dcadf1ab09",
+      "id" : "call_6454f6ef371a4ea0a27274af",
       "name" : "rebook_to_flight",
-      "arguments" : "{\"message\":\"Understood — I've moved you to the earliest seat departing after 16:00, and your connection is noted.\",\"after\":\"16:00\"}"
+      "arguments" : "{\"message\":\"Thanks Asha — I've noted you can't travel before 16:00 and I'm checking for a later seat for you.\",\"after\":\"16:00\"}"
     } ]
   },
   "reply/1ecc94d525b21cfd" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "chatcmpl-tool-b17b508efe97a2a7",
+      "id" : "call_195dd4e95ee3434a911f1c24",
       "name" : "flag_for_help",
-      "arguments" : "{\"message\": \"Thanks for telling us your mother uses a wheelchair — I've flagged this to the duty manager to verify before any change to your plan.\"}"
+      "arguments" : "{\"message\":\"Thank you for telling us about your mother's wheelchair — I've flagged your case to our duty manager, who can look into assistance for her, and your current plan is unchanged for now.\"}"
     } ]
   },
   "reply/5182f4af8f32943a" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_cc20318c8cf943079a25de0f",
+      "id" : "call_2ec4f629202942fba75fccac",
       "name" : "release_seat",
-      "arguments" : "{\"message\":\"Thanks Asha — since you can travel tomorrow, I've released your held seat on NW202 and you'll wait at home for a new plan.\"}"
+      "arguments" : "{\"message\":\"Thanks Asha — since you can travel tomorrow, I've released your held seat on NW202 to Madrid and set your plan to wait at home; we'll be in touch about tomorrow's options.\"}"
     } ]
   },
   "reply/792630852b9cfb09" : {
@@ -190,9 +194,9 @@
   "reply/92c043efb028e11e" : {
     "content" : "",
     "toolCalls" : [ {
-      "id" : "call_e8f4365dde9444f7a401db3c",
+      "id" : "call_d0fdaaa958d44ff68a272879",
       "name" : "rebook_to_flight",
-      "arguments" : "{\"message\":\"Since you're happy to travel any time after lunch, I've moved you to the earliest afternoon option to MAD, departing at 15:00.\",\"after\":\"13:00\"}"
+      "arguments" : "{\"message\":\"Thanks Asha — I've put you on the earliest option after lunch: Northwind Air NW202 to MAD departing at 17:00.\",\"after\":\"13:00\"}"
     } ]
   }
 }
