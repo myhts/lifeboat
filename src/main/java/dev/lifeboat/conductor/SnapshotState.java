@@ -33,6 +33,7 @@ public final class SnapshotState {
     private int demoOwed;
     private List<Integer> stateCodes = List.of();
     private List<Integer> baselineStateCodes = List.of();
+    private List<Map<String, Object>> stateGroups = List.of();
     private Map<String, Object> scoreboard = Map.of();
 
     /** Forgets everything for a fresh run. */
@@ -66,9 +67,10 @@ public final class SnapshotState {
     }
 
     synchronized void setScoreboard(List<Integer> with, List<Integer> without,
-                                    Map<String, Object> numbers) {
+                                    List<Map<String, Object>> groups, Map<String, Object> numbers) {
         stateCodes = List.copyOf(with);
         baselineStateCodes = List.copyOf(without);
+        stateGroups = List.copyOf(groups);
         scoreboard = numbers;
     }
 
@@ -81,10 +83,11 @@ public final class SnapshotState {
         chat.add(Collections.unmodifiableMap(entry));
     }
 
-    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, state codes. */
-    synchronized Map<String, Object> snapshot(ReplayClock clock, Caps caps) {
+    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, states. */
+    synchronized Map<String, Object> snapshot(ReplayClock clock, Caps caps, boolean running) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("at", ISO.format(clock.now()));
+        data.put("running", running);
         DisruptionFacts facts = lastFacts;
         data.put("facts", facts == null ? null : DomainEvent.factsUpdated(facts));
         Demo current = demo;
@@ -95,6 +98,7 @@ public final class SnapshotState {
         data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan, demoOwed));
         data.put("stateCodes", stateCodes);
         data.put("baselineStateCodes", baselineStateCodes);
+        data.put("stateGroups", stateGroups);
         data.put("scoreboard", scoreboard);
         Caps.Reached reached = caps.reached();
         data.put("capReached", reached != null);

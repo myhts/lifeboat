@@ -53,29 +53,35 @@
       <div class="score-numbers">
         <div class="score-metric">
           <div class="score-label">Travelled to the airport for nothing</div>
-          <div class="score-row"><span>With Lifeboat</span><strong id="travelled-with">0</strong></div>
-          <div class="score-row"><span>Without</span><strong id="travelled-without">0</strong></div>
+          <div class="score-row"><span>With Lifeboat</span><strong id="travelled-with">—</strong></div>
+          <div class="score-row"><span>Without</span><strong id="travelled-without">—</strong></div>
         </div>
         <div class="score-metric">
-          <div class="score-label">No outcome after six hours</div>
-          <div class="score-row"><span>With Lifeboat</span><strong id="no-outcome-with">0</strong></div>
-          <div class="score-row"><span>Without</span><strong id="no-outcome-without">0</strong></div>
+          <div class="score-label">Time until every affected passenger was told what to do</div>
+          <div class="score-row"><span>With Lifeboat</span><strong id="told-with">—</strong></div>
+          <div class="score-row"><span>Without</span><strong id="told-without">—</strong></div>
         </div>
       </div>
-      <p class="score-assumptions muted">Invented airline, simulated passengers; without Lifeboat, the public
-        notice goes out 3 hours in and rebooking starts when the systems return.</p>
+      <p id="seats-line" class="score-seats">Seats found the same day: —. Lifeboat cannot make seats.</p>
+      <p class="score-assumptions muted">Invented airline, simulated passengers. Passengers follow the message they
+        get and leave home two hours before their flight. Without Lifeboat, the public notice goes out 3 hours in
+        and rebooking starts when the systems return.</p>
+      <div class="score-legend" aria-label="Colours">
+        <span class="legend-item"><i class="dot s0"></i>At home</span>
+        <span class="legend-item"><i class="dot s1"></i>On the way</span>
+        <span class="legend-item"><i class="dot s2"></i>At the airport for nothing</span>
+        <span class="legend-item"><i class="dot s3"></i>Rebooked</span>
+      </div>
       <div class="score-grids">
         <div class="score-grid-block">
           <div class="grid-label">With Lifeboat</div>
-          <div id="grid-with" class="dot-grid" aria-label="With Lifeboat, one dot per passenger"></div>
+          <div id="grid-with" class="dot-groups" aria-label="With Lifeboat, one dot per affected passenger"></div>
         </div>
         <div class="score-grid-block">
           <div class="grid-label">Without Lifeboat</div>
-          <div id="grid-without" class="dot-grid" aria-label="Without Lifeboat, one dot per passenger"></div>
+          <div id="grid-without" class="dot-groups" aria-label="Without Lifeboat, one dot per affected passenger"></div>
         </div>
       </div>
-      <p class="score-legend muted">At home · <span class="s1-text">On the way</span> ·
-        <span class="s2-text">At the airport for nothing</span> · <span class="s3-text">Rebooked</span></p>
     </section>
   </main>
 

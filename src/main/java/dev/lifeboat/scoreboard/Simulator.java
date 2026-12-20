@@ -7,63 +7,82 @@ import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.rules.Rulebook;
 import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.SeatDesk;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * One Simulator, two policies (ADR 0007): with Lifeboat uses the Seat desk's plans for this run; without applies
- * the baseline (public notice three hours in; rebooking starts when systems return, after six hours). Both use
+ * One Simulator, two policies (ADR 0007), over the passengers on grounded flights only, grouped by flight.
+ * With Lifeboat uses the Seat desk's plans for this run; without applies the baseline (public notice three hours
+ * in; rebooking starts when systems return, strictly after six hours, in booking order). Both use
  * {@link LeavingHomeRule} for when a passenger leaves home. No model calls.
  */
 public final class Simulator {
 
-    /** The two scoreboard numbers for one side. */
-    public record Numbers(int travelledForNothing, int noOutcomeAfterSixHours) {
+    /** One flight's block of dots: where it starts in the state-code list and how many passengers it has. */
+    public record Group(String flightNumber, int start, int count) {
     }
 
-    /** What changed since the last update: one small state code per changed passenger, and both numbers. */
+    /** The scoreboard numbers for one side; null means the scenario time they describe has not passed yet. */
+    public record Numbers(Integer travelledForNothing, Integer toldMinutes, Integer seatsFound,
+                           int affectedTotal) {
+        static Numbers empty() {
+            return new Numbers(null, null, null, 0);
+        }
+    }
+
+    /** What changed since the last update: changed state codes, both numbers, and the flight groups. */
     public record Result(List<int[]> withChanges, List<int[]> withoutChanges,
-                         Numbers withNumbers, Numbers withoutNumbers, boolean changed) {
+                         Numbers withNumbers, Numbers withoutNumbers, List<Group> groups, boolean changed) {
     }
 
     private final Airline airline;
-    private final List<Passenger> passengers;
     private final LocalDateTime start;
     private final SeatDesk baselineDesk;
-    private final int[] withCodes;
-    private final int[] withoutCodes;
+    private List<String> affectedIds = List.of();
+    private Map<String, Integer> indexById = Map.of();
+    private List<Group> groups = List.of();
+    private int[] withCodes = new int[0];
+    private int[] withoutCodes = new int[0];
     private final Set<String> withTravelled = new HashSet<>();
     private final Set<String> withoutTravelled = new HashSet<>();
-    private Integer withNoOutcomeAtSix;
-    private Integer withoutNoOutcomeAtSix;
+    private LocalDateTime toldAt;
     private boolean baselineAssigned;
-    private Numbers lastWith = new Numbers(0, 0);
-    private Numbers lastWithout = new Numbers(0, 0);
+    private Numbers lastWith = Numbers.empty();
+    private Numbers lastWithout = Numbers.empty();
 
     public Simulator(Airline airline, Rulebook rulebook, LocalDateTime start) {
         this.airline = airline;
-        this.passengers = airline.passengers();
         this.start = start;
         this.baselineDesk = new SeatDesk(airline, rulebook);
-        this.withCodes = new int[passengers.size()];
-        this.withoutCodes = new int[passengers.size()];
     }
 
     /** Forgets both runs for a fresh replay. */
     public void reset() {
         baselineDesk.reset();
-        java.util.Arrays.fill(withCodes, PassengerState.AT_HOME.code());
-        java.util.Arrays.fill(withoutCodes, PassengerState.AT_HOME.code());
+        affectedIds = List.of();
+        indexById = Map.of();
+        groups = List.of();
+        withCodes = new int[0];
+        withoutCodes = new int[0];
         withTravelled.clear();
         withoutTravelled.clear();
-        withNoOutcomeAtSix = null;
-        withoutNoOutcomeAtSix = null;
+        toldAt = null;
         baselineAssigned = false;
-        lastWith = new Numbers(0, 0);
-        lastWithout = new Numbers(0, 0);
+        lastWith = Numbers.empty();
+        lastWithout = Numbers.empty();
+    }
+
+    /** The scenario time the last affected passenger was told, taken from the logged passengers.told event. */
+    public void markTold(LocalDateTime at) {
+        if (toldAt == null) {
+            toldAt = at;
+        }
     }
 
     /**
@@ -74,69 +93,97 @@ public final class Simulator {
         DisruptionFacts f = facts == null ? DisruptionFacts.none() : facts;
         LocalDateTime noticeAt = start.plusHours(3);
         LocalDateTime sixHoursAt = start.plusHours(6);
-        int grounded = groundedCount(f);
 
-        // The six-hour mark is checked before baseline rebooking starts: rebooking starts when systems return.
-        if (withNoOutcomeAtSix == null && !now.isBefore(sixHoursAt)) {
-            withNoOutcomeAtSix = countGroundedWithoutSeat(f, withDesk);
-            withoutNoOutcomeAtSix = grounded;
+        List<Passenger> affected = new ArrayList<>();
+        List<Group> newGroups = new ArrayList<>();
+        for (Flight flight : airline.flights()) {
+            if (!f.groundedFlights().contains(flight.number())) {
+                continue;
+            }
+            List<Passenger> onFlight = airline.passengersOn(flight.number());
+            newGroups.add(new Group(flight.number(), affected.size(), onFlight.size()));
+            affected.addAll(onFlight);
         }
+        List<String> newIds = affected.stream().map(Passenger::id).toList();
+        boolean structureChanged = !newIds.equals(affectedIds);
+        if (structureChanged) {
+            Map<String, Integer> oldIndex = indexById;
+            int[] oldWith = withCodes;
+            int[] oldWithout = withoutCodes;
+            withCodes = new int[affected.size()];
+            withoutCodes = new int[affected.size()];
+            for (int i = 0; i < affected.size(); i++) {
+                Integer previous = oldIndex.get(newIds.get(i));
+                withCodes[i] = previous == null ? PassengerState.AT_HOME.code() : oldWith[previous];
+                withoutCodes[i] = previous == null ? PassengerState.AT_HOME.code() : oldWithout[previous];
+            }
+            affectedIds = newIds;
+            Map<String, Integer> index = new LinkedHashMap<>();
+            for (int i = 0; i < newIds.size(); i++) {
+                index.put(newIds.get(i), i);
+            }
+            indexById = index;
+            groups = newGroups;
+            withTravelled.retainAll(newIds);
+            withoutTravelled.retainAll(newIds);
+        }
+
         if (!baselineAssigned && f.ownSystemsWorking() && now.isAfter(sixHoursAt)) {
-            for (Passenger passenger : passengers) {
-                if (f.groundedFlights().contains(passenger.flightNumber())) {
-                    baselineDesk.planFor(passenger, f, null);
-                }
+            for (Passenger passenger : affected) {
+                baselineDesk.planFor(passenger, f, null);
             }
             baselineAssigned = true;
         }
 
-        int[] nextWith = new int[passengers.size()];
-        int[] nextWithout = new int[passengers.size()];
-        for (int i = 0; i < passengers.size(); i++) {
-            Passenger passenger = passengers.get(i);
+        int[] nextWith = new int[affected.size()];
+        int[] nextWithout = new int[affected.size()];
+        for (int i = 0; i < affected.size(); i++) {
+            Passenger passenger = affected.get(i);
             Flight flight = airline.flight(passenger.flightNumber()).orElseThrow();
-            boolean isGrounded = f.groundedFlights().contains(passenger.flightNumber());
-            if (!isGrounded) {
-                int code = passenger.atAirport() || !now.isBefore(LeavingHomeRule.leaveAt(flight))
-                        ? PassengerState.ON_THE_WAY.code()
-                        : PassengerState.AT_HOME.code();
-                nextWith[i] = code;
-                nextWithout[i] = code;
-                continue;
-            }
             nextWith[i] = lifeboatState(passenger, withDesk).code();
             nextWithout[i] = baselineState(passenger, flight, now, noticeAt).code();
         }
 
         List<int[]> withChanges = new ArrayList<>();
         List<int[]> withoutChanges = new ArrayList<>();
-        for (int i = 0; i < passengers.size(); i++) {
-            if (nextWith[i] != withCodes[i]) {
+        for (int i = 0; i < affected.size(); i++) {
+            if (structureChanged || nextWith[i] != withCodes[i]) {
                 withChanges.add(new int[]{i, nextWith[i]});
             }
-            if (nextWithout[i] != withoutCodes[i]) {
+            if (structureChanged || nextWithout[i] != withoutCodes[i]) {
                 withoutChanges.add(new int[]{i, nextWithout[i]});
             }
             if (nextWith[i] == PassengerState.AIRPORT_FOR_NOTHING.code()) {
-                withTravelled.add(passengers.get(i).id());
+                withTravelled.add(affected.get(i).id());
             }
             if (nextWithout[i] == PassengerState.AIRPORT_FOR_NOTHING.code()) {
-                withoutTravelled.add(passengers.get(i).id());
+                withoutTravelled.add(affected.get(i).id());
             }
         }
         System.arraycopy(nextWith, 0, withCodes, 0, nextWith.length);
         System.arraycopy(nextWithout, 0, withoutCodes, 0, nextWithout.length);
 
-        Numbers withNumbers = new Numbers(withTravelled.size(),
-                withNoOutcomeAtSix != null ? withNoOutcomeAtSix : countGroundedWithoutSeat(f, withDesk));
-        Numbers withoutNumbers = new Numbers(withoutTravelled.size(),
-                withoutNoOutcomeAtSix != null ? withoutNoOutcomeAtSix : grounded);
-        boolean changed = !withChanges.isEmpty() || !withoutChanges.isEmpty()
+        int total = affected.size();
+        Integer withTold = total == 0 || toldAt == null
+                ? null : (int) Duration.between(start, toldAt).toMinutes();
+        Integer withoutTold = total == 0 || now.isBefore(noticeAt)
+                ? null : (int) Duration.between(start, noticeAt).toMinutes();
+        Numbers withNumbers = new Numbers(
+                total == 0 ? null : withTravelled.size(),
+                withTold,
+                total == 0 ? null : countSeats(withDesk, affected),
+                total);
+        Numbers withoutNumbers = new Numbers(
+                total == 0 ? null : withoutTravelled.size(),
+                withoutTold,
+                total == 0 ? null : countSeats(baselineDesk, affected),
+                total);
+        boolean changed = structureChanged || !withChanges.isEmpty() || !withoutChanges.isEmpty()
                 || !withNumbers.equals(lastWith) || !withoutNumbers.equals(lastWithout);
         lastWith = withNumbers;
         lastWithout = withoutNumbers;
         return new Result(List.copyOf(withChanges), List.copyOf(withoutChanges),
-                withNumbers, withoutNumbers, changed);
+                withNumbers, withoutNumbers, List.copyOf(groups), changed);
     }
 
     public List<Integer> withCodes() {
@@ -145,6 +192,10 @@ public final class Simulator {
 
     public List<Integer> withoutCodes() {
         return codes(withoutCodes);
+    }
+
+    public List<Group> groups() {
+        return List.copyOf(groups);
     }
 
     public Numbers withNumbers() {
@@ -192,21 +243,10 @@ public final class Simulator {
                 .isPresent();
     }
 
-    private int groundedCount(DisruptionFacts facts) {
+    private static int countSeats(SeatDesk desk, List<Passenger> affected) {
         int count = 0;
-        for (Passenger passenger : passengers) {
-            if (facts.groundedFlights().contains(passenger.flightNumber())) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int countGroundedWithoutSeat(DisruptionFacts facts, SeatDesk withDesk) {
-        int count = 0;
-        for (Passenger passenger : passengers) {
-            if (facts.groundedFlights().contains(passenger.flightNumber())
-                    && !hasSeat(withDesk, passenger.id())) {
+        for (Passenger passenger : affected) {
+            if (hasSeat(desk, passenger.id())) {
                 count++;
             }
         }

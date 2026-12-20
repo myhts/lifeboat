@@ -131,6 +131,73 @@ class RecordedReplayTest {
     }
 
     @Test
+    void recordedReplayTellsEveryAffectedPassengerAndScoresTheRun() throws Exception {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        EventLog log = new EventLog();
+        Conductor conductor = conductor(script, log, 100_000);
+        List<DomainEvent> events = new ArrayList<>();
+        CountDownLatch finished = new CountDownLatch(1);
+        log.subscribe(event -> {
+            synchronized (events) {
+                events.add(event);
+            }
+            if (event.type().equals("replay.finished")) {
+                finished.countDown();
+            }
+        });
+
+        assertThat(conductor.startReplay()).isTrue();
+        assertThat(finished.await(5, TimeUnit.SECONDS)).isTrue();
+
+        List<DomainEvent> told;
+        synchronized (events) {
+            told = events.stream().filter(event -> event.type().equals("passengers.told")).toList();
+        }
+        assertThat(told).hasSize(1);
+        assertThat(told.getFirst().at()).isEqualTo(script.start().plusSeconds(600));
+
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> with =
+                (java.util.Map<String, Object>) ((java.util.Map<String, Object>) conductor.snapshot()
+                        .get("scoreboard")).get("with");
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> without =
+                (java.util.Map<String, Object>) ((java.util.Map<String, Object>) conductor.snapshot()
+                        .get("scoreboard")).get("without");
+        assertThat(with.get("affectedTotal")).isEqualTo(1188);
+        assertThat(with.get("toldMinutes")).isEqualTo(10);
+        assertThat(without.get("toldMinutes")).isEqualTo(180);
+        assertThat(with.get("seatsFound")).isEqualTo(97);
+        assertThat(without.get("seatsFound")).isEqualTo(97);
+        assertThat((Integer) with.get("travelledForNothing"))
+                .isLessThan((Integer) without.get("travelledForNothing"));
+        assertThat((List<?>) conductor.snapshot().get("stateCodes")).hasSize(1188);
+        assertThat((List<?>) conductor.snapshot().get("stateGroups")).hasSize(8);
+    }
+
+    @Test
+    void snapshotCarriesWhetherARunIsOn() throws Exception {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        ReplayScript slow = new ReplayScript(script.start(), List.of(
+                new ReplayUpdate("u01", Duration.ofSeconds(1), "Still waiting.", true, "", "",
+                        DisruptionFacts.none())));
+        EventLog log = new EventLog();
+        Conductor conductor = conductor(slow, log, 1);
+        CountDownLatch finished = new CountDownLatch(1);
+        log.subscribe(event -> {
+            if (event.type().equals("replay.finished")) {
+                finished.countDown();
+            }
+        });
+
+        assertThat(conductor.snapshot().get("running")).isEqualTo(false);
+        assertThat(conductor.startReplay()).isTrue();
+        assertThat(conductor.snapshot().get("running")).isEqualTo(true);
+        assertThat(finished.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(conductor.snapshot().get("running")).isEqualTo(false);
+    }
+
+    @Test
     void aRunningReplayRefusesAnotherStart() {
         ReplayScript script = ReplayScript.load("/replay/replay1.json");
         ReplayScript slow = new ReplayScript(script.start(), List.of(

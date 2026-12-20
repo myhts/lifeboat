@@ -17,11 +17,11 @@ Only what the source asks for. A row needs a line of the source.
 | 1 | "An invented airline held in memory: about 60 flights and 9,000 passengers, made from a fixed seed" | A generator with a fixed seed; flights, passengers and phone numbers in in-memory maps | `AirlineGeneratorTest`: same seed gives the same airline; the counts are as stated |
 | 2 | "An alarm: a circuit breaker on a fake booking system. When it opens, Lifeboat takes over" | A fake booking client whose health the replay sets, behind a breaker from the Resilience4j core module (`resilience4j-circuitbreaker`), built in code. The breaker only wakes the Investigator | `OutageTest`: replay 1's failures open the breaker, and the state-change event starts takeover |
 | 3 | "A replay that plays a disruption's updates in order, squeezing 6 to 11 hours into about 90 seconds" | A JSON file of timed updates; a player that owns the one `ReplayClock` and a speed factor | `ReplayPlayerTest` (manual clock): order kept, 6–11 h plays in about 90 s |
-| 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | The **Investigator**: a loop of at most five steps (probe the booking system, the backup, other airlines), then the five facts. Each step is kept for the operations screen. Recorded answers by default; Fireworks `auto` when live; rules fallback | `InvestigatorTest` on hand-written fixtures: probes in order, loop stops at five steps, every step kept, facts out, rules fallback; `RecordedModeTest`: zero HTTP calls |
+| 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | The **Investigator**: a loop of at most five steps (probe the booking system, the backup, other airlines), then the five facts. It keeps each fact from the facts so far unless the update or a probe gives a reason to change it. Each step is kept for the operations screen. Recorded answers by default; Fireworks `auto` when live; rules fallback | `InvestigatorTest` on hand-written fixtures: probes in order, loop stops at five steps, every step kept, facts out, rules fallback; `RecordedModeTest`: zero HTTP calls, and every recorded answer's five facts match the replay file's answer key |
 | 5 | "Passenger plans: rank the passengers, find seats, hold one seat for each person, and work out what each is owed from a rules file" | The **Seat desk**: rank from records (at the airport, onward connection, child alone, medical or mobility need, last flight of the day); a seat pool of later flights and invented seats on other airlines; owed from a YAML Rulebook | `SeatDeskTest`: ranking order, no seat held twice, owed from the Rulebook |
 | 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger (come, wait at home, cancelled, and travel later when they release their seat), issued again only when their plan or a fact they can see changes | `MessagesTest`: a plan change gives a new message; a change in facts they cannot see gives no message; no change, no message |
 | 7 | "Replies: a passenger answers in their own words, and the agent changes that passenger's plan" | The **Caseworker**: a reply endpoint and the phone view; the agent maps free text to one action from the fixed list; the Seat desk applies it | `CaseworkerTest` (hand-written fixture): "I can't travel before noon" changes that passenger's plan |
-| 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One leaving-home rule, used by both. The page shows the two numbers first, large, one line of assumptions, then two grids of 9,000 dots | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
+| 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One leaving-home rule, used by both. Two numbers first, large: passengers who travelled to the airport for nothing, and time until every affected passenger was told what to do (from the event log with Lifeboat; from the public notice without). Under them: "Seats found the same day: N of M. Lifeboat cannot make seats." One assumptions line, then two grids of the passengers on grounded flights (about 1,188), grouped by flight | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs; `RecordedReplayTest`: told time and seats found from the recorded run |
 | 9 | "Two screens, kept live by server-sent events: operations, and one passenger's phone" | One plain-JS page with the operations view, one passenger's phone view and the scoreboard; SSE fed by the event log; the operations view shows each agent's steps | `SseEndpointTest`: a plan change reaches the stream. The page has no tests ("The page has no tests") |
 | 10 | "Limits on the agent: it picks only from a fixed list of actions, cancelling flights and the restart order need a click from a person, and if the model takes over 10 seconds or fails, plain rules carry on" | The Guard: an action list; a 10 s wall-clock timeout and any failure fall back to rules; the scenario clock pauses while a model call runs. Cancellations and restart orders waiting for the duty manager's click are not built (cut with the Strategist) | `GuardTest`: an unknown action is refused, a slow or failing model falls back to rules |
 | 11 | "A second replay where every airline is stopped: three ready plans (early, late and next-day restart), seats given out before the restart, offers sent in waves. It adds two scoreboard numbers" | Cut: not built (ADR 0009); one replay only | — |
@@ -68,11 +68,13 @@ What the source leaves open and the build can't start without. One line each; th
   reply pays for its Caseworker call; after a visitor's 20 replies, plain rules carry on for that visitor.
   Recorded mode makes no live calls and never touches the caps. The visitor id is an anonymous cookie set by the
   server, kept in memory only.
-- A page that connects late gets a snapshot (the facts, the demo passenger's messages, one state code per passenger
-  for both sides, the two scoreboard numbers), then live changes. It does not get the whole log replayed, and the
-  stream's queue can never be filled by the catch-up. The snapshot carries the facts, the demo passenger's chat
-  (airline messages, Caseworker sentences and the passenger's replies), their plan card, `stateCodes` and
-  `baselineStateCodes` (one small code per passenger) and the scoreboard numbers.
+- A page that connects late gets a snapshot (the facts, the demo passenger's messages, one state code per affected
+  passenger for both sides, the two scoreboard numbers, whether a run is on), then live changes. It does not get
+  the whole log replayed, and the stream's queue can never be filled by the catch-up. The snapshot carries the
+  facts, the demo passenger's chat (airline messages, Caseworker sentences and the passenger's replies), their plan
+  card, `stateCodes` and `baselineStateCodes` (one small code per affected passenger), `stateGroups` (flight
+  blocks), the scoreboard numbers, and `running`; a page opened mid-run shows "Replay playing..." with Start
+  disabled.
 - The three replies under the reply box: "I can't travel before 4pm" is a real need (rebook to a later seat; the
   demo passenger holds NW-MAD-1 at 15:00 and the next option after 16:00 is NW-MAD-2 at 17:00); "I'm travelling with
   my mother in a wheelchair" is a claim not in the records that would move the passenger forward (flagged for the
@@ -94,7 +96,8 @@ What the source leaves open and the build can't start without. One line each; th
 - No endpoint returns more than 100 passengers in one response, and the live stream sends only what changed.
 - The "without Lifeboat" baseline: the airline's public notice goes out three hours after the start, as in the real
   event. Rebooking starts when the systems return (after six hours), in booking order. Both sides use one
-  leaving-home rule: a passenger leaves home two hours before the flight they are told to take.
+  leaving-home rule: a passenger leaves home two hours before the flight they are told to take, and passengers
+  follow the message they get.
 - Every passenger on a grounded flight gets a plan, what they are owed from the Rulebook (sample amounts: 220 when
   the airline is at fault, 0 when not), and a message on every plan change; seats are held in rank order.
 - Recorded answers: tests use hand-written fixtures. Recorded mode shown to visitors plays answers saved from real
@@ -119,11 +122,15 @@ What the source leaves open and the build can't start without. One line each; th
 - Top: the scenario clock and a timeline. Left: agents at work, each step appearing as it happens with its model
   and time. Middle: one passenger's phone with chat bubbles. Right: the scoreboard.
 - The scoreboard shows the two numbers first, large, each with and without Lifeboat: passengers who travelled to the
-  airport for nothing, and passengers with no outcome after six hours. One line of assumptions sits under them
-  (invented airline, simulated passengers, what the "without" side does). Then two grids of 9,000 dots, with
-  Lifeboat and without, one dot per passenger, coloured by state (at home, on the way, at the airport for nothing,
-  rebooked). The stream sends one small state code per passenger and only the changes. The "100 passengers" rule
-  applies to passenger records, not to these codes.
+  airport for nothing, and time until every affected passenger was told what to do (measured from the event log
+  with Lifeboat, and from the public notice without). Under the numbers: "Seats found the same day: N of M.
+  Lifeboat cannot make seats." No number shows a value before the scenario time it describes has passed; a dash
+  shows until then. The assumptions line says the airline and passengers are invented and simulated, that
+  passengers follow the message they get and leave home two hours before their flight, and what the "without" side
+  does. Then two grids of the passengers on grounded flights (about 1,188), grouped by flight, with larger dots and
+  a colour legend, with Lifeboat and without, one dot per affected passenger, coloured by state (at home, on the
+  way, at the airport for nothing, rebooked). The stream sends one small state code per affected passenger and only
+  the changes. The "100 passengers" rule applies to passenger records, not to these codes.
 - Split the page: `index.html`, `styles.css`, and one small script per panel (stream, agents, phone, scoreboard),
   as plain ES modules with no build step. No file over about 150 lines.
 - A passenger gets a new message only when their plan changes or a fact they can see changes.
@@ -162,9 +169,10 @@ Its pull request ticks its box.
       uses recorded answers or plain rules, and the screen says so.
 - [ ] 6. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 5
       Done when: the page shows the two numbers first — passengers who travelled to the airport for nothing, and
-      passengers with no outcome after six hours, each with and without Lifeboat — shown large; one line of
-      assumptions under them (invented airline, simulated passengers, what the "without" side does); then the dot
-      grids; all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every change.
+      time until every affected passenger was told what to do, each with and without Lifeboat — shown large, with a
+      dash until the scenario time has passed; "Seats found the same day: N of M. Lifeboat cannot make seats."; one
+      assumptions line; then the dot grids for the passengers on grounded flights, grouped by flight; all 9,000
+      passengers get a plan, a held seat and what they are owed; messages go out on every change.
 - [ ] 10. README for an airline's operations team (docs only) · 60 min · after 6
       Done when: the README says who the user is (an airline's operations team), reports the two numbers from a
       recorded run with their assumptions, lists limitations, gives local commands for recorded and live mode with

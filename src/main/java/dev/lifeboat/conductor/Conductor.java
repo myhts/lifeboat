@@ -22,6 +22,7 @@ import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.SeatDesk;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -65,6 +66,7 @@ public final class Conductor {
     private final Set<String> loggedSeats = new HashSet<>();
 
     private boolean takeover;
+    private boolean allTold;
     private ReplayUpdate lastUpdate;
     private String runVisitor = "anonymous";
 
@@ -86,7 +88,8 @@ public final class Conductor {
         this.caps = caps;
         this.simulator = new Simulator(airline, rulebook, script.start());
         state.setScoreboard(simulator.withCodes(), simulator.withoutCodes(),
-                scoreboardNumbers(simulator.withNumbers(), simulator.withoutNumbers()));
+                DomainEvent.stateGroups(simulator.groups()),
+                DomainEvent.scoreboardNumbers(simulator.withNumbers(), simulator.withoutNumbers()));
         caps.onDailyCap((kind, limit) -> log.append(clock.now(), "cap.reached",
                 Map.of("kind", kind.label(), "dailyCap", limit)));
     }
@@ -139,10 +142,12 @@ public final class Conductor {
         messages.reset();
         simulator.reset();
         takeover = false;
+        allTold = false;
         lastUpdate = null;
         state.reset();
         state.setScoreboard(simulator.withCodes(), simulator.withoutCodes(),
-                scoreboardNumbers(simulator.withNumbers(), simulator.withoutNumbers()));
+                DomainEvent.stateGroups(simulator.groups()),
+                DomainEvent.scoreboardNumbers(simulator.withNumbers(), simulator.withoutNumbers()));
         loggedSeats.clear();
         log.append(clock.now(), "run.started", Map.of());
     }
@@ -151,9 +156,9 @@ public final class Conductor {
         return state.demo();
     }
 
-    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, state codes. */
+    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, states. */
     public Map<String, Object> snapshot() {
-        return state.snapshot(clock, caps);
+        return state.snapshot(clock, caps, running.get());
     }
 
     /** Queues a passenger reply on the Conductor's one thread; false when there is no demo passenger yet. */
@@ -237,7 +242,33 @@ public final class Conductor {
             }
         }
         issueMessagesForGrounded(facts, current, at);
+        markAllToldIfDone(facts, at);
         emitScoreboard(facts, at);
+    }
+
+    /** Logs the passengers.told event when the last affected passenger has been told; the scoreboard reads it. */
+    private void markAllToldIfDone(DisruptionFacts facts, LocalDateTime at) {
+        if (allTold) {
+            return;
+        }
+        int total = 0;
+        for (Flight flight : airline.flights()) {
+            if (!facts.groundedFlights().contains(flight.number())) {
+                continue;
+            }
+            for (Passenger passenger : airline.passengersOn(flight.number())) {
+                total++;
+                if (messages.lastMessageOf(passenger.id()).isEmpty()) {
+                    return;
+                }
+            }
+        }
+        if (total == 0) {
+            return;
+        }
+        allTold = true;
+        log.append(at, "passengers.told", Map.of("told", total, "total", total));
+        simulator.markTold(at);
     }
 
     /** Issues messages for every passenger on a grounded flight; only the demo passenger's is logged to the stream. */
@@ -265,15 +296,11 @@ public final class Conductor {
         if (!result.changed()) {
             return;
         }
-        Map<String, Object> numbers = scoreboardNumbers(result.withNumbers(), result.withoutNumbers());
+        Map<String, Object> numbers = DomainEvent.scoreboardNumbers(result.withNumbers(), result.withoutNumbers());
+        List<Map<String, Object>> groups = DomainEvent.stateGroups(result.groups());
         log.append(now, "passenger.states",
-                DomainEvent.passengerStates(result.withChanges(), result.withoutChanges(), numbers),
-                () -> state.setScoreboard(simulator.withCodes(), simulator.withoutCodes(), numbers));
-    }
-
-    private static Map<String, Object> scoreboardNumbers(Simulator.Numbers with, Simulator.Numbers without) {
-        return DomainEvent.scoreboardNumbers(with.travelledForNothing(), with.noOutcomeAfterSixHours(),
-                without.travelledForNothing(), without.noOutcomeAfterSixHours());
+                DomainEvent.passengerStates(result.withChanges(), result.withoutChanges(), numbers, groups),
+                () -> state.setScoreboard(simulator.withCodes(), simulator.withoutCodes(), groups, numbers));
     }
 
     private void handleReply(String text, String visitorId) {

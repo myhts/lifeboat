@@ -1,60 +1,93 @@
-// Right column: the scoreboard — two numbers first, assumptions line, then two grids of 9,000 dots.
+// Right column: the scoreboard — two numbers first, assumptions line, then two grids of affected passengers.
+let groups = [];
+let groupsKey = '';
 let withCodes = [];
 let withoutCodes = [];
 let withDots = [];
 let withoutDots = [];
-let built = false;
 
-const ZERO_NUMBERS = {
-  with: { travelledForNothing: 0, noOutcomeAfterSixHours: 0 },
-  without: { travelledForNothing: 0, noOutcomeAfterSixHours: 0 },
-};
+function emptySide() {
+  return { travelledForNothing: null, toldMinutes: null, seatsFound: null, affectedTotal: 0 };
+}
+
+const EMPTY_NUMBERS = { with: emptySide(), without: emptySide() };
 
 function dotClass(code) {
   return 'dot s' + code;
 }
 
-function buildGrid(id, codes) {
-  const grid = document.getElementById(id);
-  grid.replaceChildren();
-  const dots = [];
-  const fragment = document.createDocumentFragment();
-  for (let i = 0; i < codes.length; i++) {
-    const dot = document.createElement('span');
-    dot.className = dotClass(codes[i]);
-    fragment.appendChild(dot);
-    dots.push(dot);
-  }
-  grid.appendChild(fragment);
-  return dots;
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
 }
 
-function ensureBuilt(count) {
-  if (built && withCodes.length === count) return;
-  withCodes = new Array(count).fill(0);
-  withoutCodes = new Array(count).fill(0);
-  withDots = buildGrid('grid-with', withCodes);
-  withoutDots = buildGrid('grid-without', withoutCodes);
-  built = true;
+function formatCount(value) {
+  return value === null || value === undefined ? '—' : String(value);
+}
+
+function formatTold(minutes) {
+  if (minutes === null || minutes === undefined) return '—';
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return rest + ' min';
+  return rest === 0 ? hours + ' h' : hours + ' h ' + rest + ' m';
 }
 
 function setNumbers(numbers) {
-  const n = numbers || ZERO_NUMBERS;
-  const withSide = n.with || ZERO_NUMBERS.with;
-  const withoutSide = n.without || ZERO_NUMBERS.without;
-  document.getElementById('travelled-with').textContent = withSide.travelledForNothing;
-  document.getElementById('travelled-without').textContent = withoutSide.travelledForNothing;
-  document.getElementById('no-outcome-with').textContent = withSide.noOutcomeAfterSixHours;
-  document.getElementById('no-outcome-without').textContent = withoutSide.noOutcomeAfterSixHours;
+  const n = numbers || EMPTY_NUMBERS;
+  const withSide = n.with || emptySide();
+  const withoutSide = n.without || emptySide();
+  setText('travelled-with', formatCount(withSide.travelledForNothing));
+  setText('travelled-without', formatCount(withoutSide.travelledForNothing));
+  setText('told-with', formatTold(withSide.toldMinutes));
+  setText('told-without', formatTold(withoutSide.toldMinutes));
+  const known = withSide.seatsFound !== null && withSide.seatsFound !== undefined
+    && withSide.affectedTotal > 0;
+  setText('seats-line', known
+    ? 'Seats found the same day: ' + withSide.seatsFound + ' of ' + withSide.affectedTotal +
+      '. Lifeboat cannot make seats.'
+    : 'Seats found the same day: —. Lifeboat cannot make seats.');
 }
 
-function applyAll(codes, dots, list) {
-  for (let i = 0; i < list.length; i++) {
-    if (codes[i] !== list[i]) {
-      codes[i] = list[i];
-      dots[i].className = dotClass(list[i]);
+function keyOf(list) {
+  return JSON.stringify(list || []);
+}
+
+function buildSide(containerId, groupList, codes) {
+  const container = document.getElementById(containerId);
+  container.replaceChildren();
+  const dots = new Array(codes.length);
+  for (const group of groupList) {
+    const block = document.createElement('div');
+    block.className = 'dot-group';
+    const label = document.createElement('div');
+    label.className = 'dot-flight';
+    label.textContent = group.flightNumber;
+    block.appendChild(label);
+    const grid = document.createElement('div');
+    grid.className = 'dot-grid';
+    const fragment = document.createDocumentFragment();
+    for (let i = group.start; i < group.start + group.count; i++) {
+      const dot = document.createElement('span');
+      const code = codes[i] === undefined ? 0 : codes[i];
+      dot.className = dotClass(code);
+      dots[i] = dot;
+      fragment.appendChild(dot);
     }
+    grid.appendChild(fragment);
+    block.appendChild(grid);
+    container.appendChild(block);
   }
+  return dots;
+}
+
+function buildGrids(newGroups, withList, withoutList) {
+  groups = newGroups || [];
+  groupsKey = keyOf(groups);
+  withCodes = withList.slice();
+  withoutCodes = withoutList.slice();
+  withDots = buildSide('grid-with', groups, withCodes);
+  withoutDots = buildSide('grid-without', groups, withoutCodes);
 }
 
 function applyChanges(codes, dots, changes) {
@@ -62,41 +95,32 @@ function applyChanges(codes, dots, changes) {
   for (const [index, code] of changes) {
     if (index < codes.length && codes[index] !== code) {
       codes[index] = code;
-      dots[index].className = dotClass(code);
+      if (dots[index]) dots[index].className = dotClass(code);
     }
   }
 }
 
 export function resetScoreboard() {
-  setNumbers(ZERO_NUMBERS);
-  if (!built) return;
-  withCodes.fill(0);
-  withoutCodes.fill(0);
-  for (const dot of withDots) dot.className = 'dot s0';
-  for (const dot of withoutDots) dot.className = 'dot s0';
+  buildGrids([], [], []);
+  setNumbers(EMPTY_NUMBERS);
 }
 
 export function applyScoreboardSnapshot(snapshot) {
-  const withList = snapshot.stateCodes || [];
-  const withoutList = snapshot.baselineStateCodes || [];
-  if (withList.length) {
-    ensureBuilt(withList.length);
-    applyAll(withCodes, withDots, withList);
-  }
-  if (withoutList.length) {
-    ensureBuilt(withoutList.length);
-    applyAll(withoutCodes, withoutDots, withoutList);
-  }
+  buildGrids(snapshot.stateGroups || [], snapshot.stateCodes || [], snapshot.baselineStateCodes || []);
   setNumbers(snapshot.scoreboard);
 }
 
 export function applyStateChanges(data) {
-  if (!built) return;
+  const newGroups = data.groups || [];
+  if (keyOf(newGroups) !== groupsKey) {
+    const total = newGroups.reduce((sum, group) => sum + group.count, 0);
+    buildGrids(newGroups, new Array(total).fill(0), new Array(total).fill(0));
+  }
   applyChanges(withCodes, withDots, data.with);
   applyChanges(withoutCodes, withoutDots, data.without);
   setNumbers(data.numbers);
 }
 
 export function initScoreboard() {
-  setNumbers(ZERO_NUMBERS);
+  setNumbers(EMPTY_NUMBERS);
 }

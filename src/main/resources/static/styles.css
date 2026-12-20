@@ -11,6 +11,7 @@
 html, body { height: 100%; }
 body {
   margin: 0; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem;
+  min-height: 100vh;
   background: var(--bg); color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.4;
 }
@@ -23,6 +24,7 @@ h2 {
 
 /* Top bar: clock, timeline, start button */
 .topbar {
+  flex: 0 0 auto;
   display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0.9rem;
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
@@ -54,19 +56,20 @@ h2 {
 }
 #status { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 
-/* One screen: agents, phone, scoreboard */
+/* One screen: agents, phone, scoreboard — sized to fit the viewport above the flights table */
 .screen {
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(270px, 0.9fr) minmax(0, 1.1fr);
-  gap: 0.75rem; min-height: 55vh; flex: 1;
+  gap: 0.75rem; flex: 0 0 auto; height: calc(100vh - 6.5rem); min-height: 480px;
 }
 .panel {
   display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; padding: 0.8rem;
+  overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
 
 /* Left: agents at work */
 #ops {
-  flex: 1; min-height: 0; max-height: 60vh; overflow-y: auto;
+  flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: 0.35rem;
 }
 .op {
@@ -91,7 +94,7 @@ h2 {
 #phone { background: var(--panel-2); }
 #phone-name { margin: 0; font-weight: 600; color: var(--text); }
 #phone-chat {
-  flex: 1; min-height: 200px; max-height: 60vh; overflow-y: auto;
+  flex: 1; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem;
   background: var(--bg); border: 1px solid var(--line); border-radius: 18px;
 }
@@ -143,39 +146,57 @@ h2 {
 .op.flag { border-left-color: #e5534b; background: #2a1616; }
 .op.flag .op-title { color: #ff8b84; }
 
-/* Right: scoreboard — numbers first, assumptions line, then two grids of dots */
-.score-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+/* Right: scoreboard — numbers first, assumptions line, legend, then two grids of affected passengers */
+.scoreboard { gap: 0.4rem; overflow: hidden; }
+.score-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .score-metric {
-  padding: 0.45rem 0.55rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
-  display: flex; flex-direction: column; gap: 0.15rem;
+  padding: 0.35rem 0.45rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+  display: flex; flex-direction: column; gap: 0.1rem; min-width: 0;
 }
-.score-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.score-label {
+  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); line-height: 1.2;
+}
 .score-row {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 0.4rem;
-  font-size: 0.78rem; color: var(--muted);
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.35rem;
+  font-size: 0.68rem; color: var(--muted);
 }
 .score-row strong {
-  font-size: 1.55rem; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums;
+  font-size: 1.3rem; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.score-assumptions { margin: 0; font-size: 0.72rem; }
-.score-grids { display: flex; flex-direction: column; gap: 0.45rem; }
+.score-seats { margin: 0; font-size: 0.72rem; color: var(--text); }
+.score-assumptions { margin: 0; font-size: 0.64rem; line-height: 1.25; }
+.score-legend {
+  display: flex; flex-wrap: wrap; gap: 0.1rem 0.55rem; font-size: 0.62rem; color: var(--muted);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 0.22rem; white-space: nowrap; }
+.legend-item .dot { width: 7px; height: 7px; aspect-ratio: auto; flex: 0 0 auto; }
+.score-grids { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.score-grid-block { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .grid-label {
-  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
-  margin-bottom: 0.2rem;
+  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  margin-bottom: 0.12rem;
 }
-.dot-grid { display: grid; grid-template-columns: repeat(100, 1fr); gap: 1px; }
+.dot-groups {
+  flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start;
+  gap: 4px 6px; overflow: hidden;
+}
+.dot-group { flex: 0 0 calc(25% - 5px); min-width: 0; }
+.dot-flight {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.56rem; color: var(--muted);
+  margin-bottom: 1px;
+}
+.dot-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; }
 .dot { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #243241; }
 .dot.s1 { background: #6cb6f5; }
 .dot.s2 { background: #e5534b; }
 .dot.s3 { background: var(--accent); }
-.s1-text { color: #6cb6f5; }
-.s2-text { color: #e5534b; }
-.s3-text { color: var(--accent); }
-.score-legend { margin: 0; font-size: 0.7rem; }
 .plan-owed { font-size: 0.78rem; color: var(--accent); }
 
 /* Flights below the main screen */
-.flights { padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.flights {
+  flex: 0 0 auto; padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
 #summary { margin: 0.5rem 0; color: var(--muted); }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid var(--line); }

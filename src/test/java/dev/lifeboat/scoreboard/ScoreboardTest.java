@@ -53,42 +53,49 @@ class ScoreboardTest {
 
         Simulator simulator = new Simulator(airline, RULEBOOK, START);
 
-        // 10:00: Lifeboat has already held seats; the baseline has not told anyone yet.
+        // 10:00: Lifeboat has already held seats and told everyone; the baseline has not told anyone yet.
         Simulator.Result atTen = simulator.update(LocalDateTime.of(2027, 3, 1, 10, 0), facts, withDesk);
-        assertThat(atTen.withNumbers()).isEqualTo(new Simulator.Numbers(0, 1));
-        assertThat(atTen.withoutNumbers()).isEqualTo(new Simulator.Numbers(1, 10));
-        assertThat(atTen.withChanges()).isNotEmpty();
-        assertThat(simulator.withCodes().subList(0, 10))
-                .containsExactly(3, 3, 3, 3, 3, 3, 3, 3, 3, 0);
-        assertThat(simulator.withoutCodes().subList(0, 11))
-                .containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(atTen.withNumbers()).isEqualTo(new Simulator.Numbers(0, null, 9, 10));
+        assertThat(atTen.withoutNumbers()).isEqualTo(new Simulator.Numbers(1, null, 0, 10));
+        assertThat(atTen.groups()).containsExactly(new Simulator.Group("ZZ1", 0, 10));
+        assertThat(simulator.withCodes()).containsExactly(3, 3, 3, 3, 3, 3, 3, 3, 3, 0);
+        assertThat(simulator.withoutCodes()).containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+        simulator.markTold(LocalDateTime.of(2027, 3, 1, 10, 0));
+        Simulator.Result told = simulator.update(LocalDateTime.of(2027, 3, 1, 10, 0), facts, withDesk);
+        assertThat(told.withNumbers().toldMinutes()).isEqualTo(60);
+        assertThat(told.withChanges()).isEmpty();
+        assertThat(told.changed()).isTrue();
 
         // 11:00: the baseline passengers on the 13:00 flight leave home for a cancelled flight.
         Simulator.Result atEleven = simulator.update(LocalDateTime.of(2027, 3, 1, 11, 0), facts, withDesk);
         assertThat(atEleven.withChanges()).isEmpty();
         assertThat(atEleven.withoutChanges()).hasSize(9);
-        assertThat(atEleven.withoutNumbers()).isEqualTo(new Simulator.Numbers(10, 10));
-        assertThat(atEleven.withNumbers()).isEqualTo(new Simulator.Numbers(0, 1));
-        assertThat(simulator.withoutCodes().subList(0, 10)).containsOnly(2);
-        assertThat(simulator.withCodes().get(9)).isZero();
+        assertThat(atEleven.withoutNumbers()).isEqualTo(new Simulator.Numbers(10, null, 0, 10));
+        assertThat(atEleven.withNumbers()).isEqualTo(new Simulator.Numbers(0, 60, 9, 10));
+        assertThat(simulator.withoutCodes()).containsOnly(2);
 
-        // 15:00, six hours in: rebooking starts now, so the baseline has no outcome yet.
+        // 12:00, three hours in: the public notice tells everyone on the without side.
+        Simulator.Result atTwelve = simulator.update(LocalDateTime.of(2027, 3, 1, 12, 0), facts, withDesk);
+        assertThat(atTwelve.withoutNumbers().toldMinutes()).isEqualTo(180);
+        assertThat(atTwelve.withoutNumbers().travelledForNothing()).isEqualTo(10);
+
+        // 15:00, six hours in: rebooking starts now, so the baseline has found no seats yet.
         DisruptionFacts working = facts(true);
         Simulator.Result atSixHours = simulator.update(LocalDateTime.of(2027, 3, 1, 15, 0), working, withDesk);
-        assertThat(atSixHours.withNumbers()).isEqualTo(new Simulator.Numbers(0, 1));
-        assertThat(atSixHours.withoutNumbers()).isEqualTo(new Simulator.Numbers(10, 10));
+        assertThat(atSixHours.withoutNumbers().seatsFound()).isZero();
+        assertThat(atSixHours.withNumbers().seatsFound()).isEqualTo(9);
 
-        // 16:00: the baseline rebooks in booking order; P11 leaves home for a working flight on both sides.
+        // 16:00: the baseline rebooks in booking order; only the ten affected passengers are in the codes.
         Simulator.Result atSixteen = simulator.update(LocalDateTime.of(2027, 3, 1, 16, 0), working, withDesk);
-        assertThat(atSixteen.withNumbers()).isEqualTo(new Simulator.Numbers(0, 1));
-        assertThat(atSixteen.withoutNumbers()).isEqualTo(new Simulator.Numbers(10, 10));
-        assertThat(simulator.withCodes().subList(0, 11))
-                .containsExactly(3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 1);
-        assertThat(simulator.withoutCodes().subList(0, 11))
-                .containsExactly(3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1);
+        assertThat(atSixteen.withoutNumbers().seatsFound()).isEqualTo(9);
+        assertThat(atSixteen.withoutNumbers().travelledForNothing()).isEqualTo(10);
+        assertThat(simulator.withCodes()).containsExactly(3, 3, 3, 3, 3, 3, 3, 3, 3, 0);
+        assertThat(simulator.withoutCodes()).containsExactly(3, 3, 3, 3, 3, 3, 3, 3, 3, 2);
 
         simulator.reset();
-        assertThat(simulator.withCodes()).hasSize(11).containsOnly(0);
-        assertThat(simulator.withNumbers()).isEqualTo(new Simulator.Numbers(0, 0));
+        assertThat(simulator.withCodes()).isEmpty();
+        assertThat(simulator.groups()).isEmpty();
+        assertThat(simulator.withNumbers()).isEqualTo(new Simulator.Numbers(null, null, null, 0));
     }
 }

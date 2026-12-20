@@ -240,6 +240,24 @@ class RecordedModeTest {
     }
 
     @Test
+    void recordedAnswersFiveFactsMatchTheReplayFilesAnswerKey() {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        Map<String, AssistantTurn> answers = RecordedModelClient.readClasspath("/recorded/answers.json");
+        int checked = 0;
+        for (ReplayUpdate update : script.updates()) {
+            AssistantTurn answer = answers.get(update.id() + "/step-2");
+            if (answer == null) {
+                continue;
+            }
+            checked++;
+            assertThat(DisruptionFacts.fromJson(Json.MAPPER.readTree(answer.content())))
+                    .as("recorded facts for " + update.id())
+                    .isEqualTo(update.facts());
+        }
+        assertThat(checked).isEqualTo(8);
+    }
+
+    @Test
     void recordingSavesEachAnswerSoRecordedModeCanReplayIt(@TempDir Path dir) {
         Path file = dir.resolve("answers.json");
         String response = "{\"choices\":[{\"message\":{\"content\":\"\",\"tool_calls\":[{\"id\":\"c1\","

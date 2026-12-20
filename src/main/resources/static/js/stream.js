@@ -28,6 +28,8 @@ function handleSnapshot(snapshot) {
   resetPhone();
   resetPlan();
   resetScoreboard();
+  if (snapshot.running) setRunning(true);
+  else if (snapshot.demo || snapshot.facts) setRunning(false);
   if (snapshot.at) advanceClock(snapshot.at);
   if (snapshot.capReached) showCapNotice(snapshot.dailyCap, snapshot.capKind);
   if (snapshot.facts) addOps(time(snapshot.at), 'Facts updated', factsDetail(snapshot.facts));
@@ -110,6 +112,9 @@ function handleEvent(event) {
       break;
     case 'passenger.states':
       applyStateChanges(data);
+      break;
+    case 'passengers.told':
+      addOps(stamp, 'All passengers told', data.told + ' of ' + data.total);
       break;
     case 'replay.finished':
       setRunning(false);
