@@ -167,16 +167,24 @@ Its pull request ticks its box.
       mode; replies stop at the visitor cap of 20 per visitor, and the split daily cap of 100 live calls for
       replays and 200 for replies across all visitors (kept in memory) stops each kind; after a cap every agent
       uses recorded answers or plain rules, and the screen says so.
-- [ ] 6. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 5
+- [x] 6. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 5
       Done when: the page shows the two numbers first — passengers who travelled to the airport for nothing, and
       time until every affected passenger was told what to do, each with and without Lifeboat — shown large, with a
       dash until the scenario time has passed; "Seats found the same day: N of M. Lifeboat cannot make seats."; one
       assumptions line; then the dot grids for the passengers on grounded flights, grouped by flight; all 9,000
       passengers get a plan, a held seat and what they are owed; messages go out on every change.
 - [ ] 10. README for an airline's operations team (docs only) · 60 min · after 6
-      Done when: the README says who the user is (an airline's operations team), reports the two numbers from a
-      recorded run with their assumptions, lists limitations, gives local commands for recorded and live mode with
-      the model and configuration, and discloses the AI assistance.
+      Done when: the README has, in this order: (1) one sentence saying who it is for (an airline's operations team)
+      and what it does; (2) the live link and what a judge can do there in one minute: press Start, watch the
+      scoreboard, type a reply; (3) the results from a recorded run — 16 vs 922 travelled for nothing, 10 min vs 3 h
+      until every affected passenger was told what to do, and 97 of 1,188 seats found — saying plainly these are
+      outputs of a simulation on an invented airline, not measurements from a real one, and listing the assumptions;
+      (4) limitations: what is not built (Strategist, duty manager approvals, second replay), what is faked (booking
+      system, other airlines' seats, compensation amounts), and what the Investigator does not yet work out itself;
+      (5) how to run it: commands for recorded and live mode, the environment variables, the model (Fireworks "auto"),
+      and the caps; (6) how it was built: Claude Code through Fireworks Nexus, which models wrote and which reviewed,
+      and that AI assistance was material; and every place that still says "no outcome after six hours" is fixed.
+      Keep it to what a judge needs; no line that is not true of main today.
 - [ ] 7. The Investigator investigates (rows 4, 13: recorded answers) · 180 min · after 10
       Done when: replay updates read like real notices and none states a fact's value (no flight list, no "low
       confidence", no "not our fault"); probes return raw readings (how many requests failed, how much the backup

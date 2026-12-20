@@ -1,115 +1,152 @@
 # Lifeboat
 
-When flights stop, passengers are the last to know. Lifeboat is a small crew of AI agents that tells every passenger
-what to do before they leave home, gives out the spare seats by need, and has the restart ready before the queues
-form.
+Lifeboat is for an airline's operations team: when flights stop, it works out what is going on, tells every affected
+passenger what to do before they leave home, and gives out the spare seats by need.
 
 Lifeboat is a working name. The airline and all its data are invented, and this project has no link to any airline.
 
-**Status:** design agreed in outline, build in progress. This page says what each part is for. It is updated as each
-part is built. Online: https://lifeboat.fly.dev
+## See it live
 
-## The picture
+**https://lifeboat.fly.dev**
 
-```
-   THE PRETEND WORLD
-   Replay: plays a disruption hour by hour      Alarm: rings when the booking system fails
-                         │
-                         ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │ 1. INVESTIGATOR (agent)   "What is going on, and how long?" │
-   └─────────────────────────────────────────────────────────────┘
-                         │  the five facts
-                         ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │ 2. STRATEGIST (agent)     "What should the airline do?"     │ ⇄ Simulator
-   └─────────────────────────────────────────────────────────────┘ → Duty manager approves
-                         │  the chosen plan
-                         ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │ SEAT DESK (plain code)    seats by need, what each is owed  │ ← Rulebook
-   └─────────────────────────────────────────────────────────────┘
-                         │  each passenger's plan
-                         ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │ 3. CASEWORKER (agent)     "What does this passenger need?"  │ ⇄ Passenger's phone
-   └─────────────────────────────────────────────────────────────┘
+In one minute:
 
-   Around the agents:  GUARD (plain code)
-   Watching:           OPERATIONS SCREEN and SCOREBOARD
-```
+1. Press **Start replay** (top left). An eight-hour disruption plays in about 90 seconds.
+2. Watch the **scoreboard** (right). Two numbers come first — passengers who travelled to the airport for nothing, and
+   time until every affected passenger was told what to do, each with and without Lifeboat — then the two dot grids
+   fill in. The told-time numbers show a dash until the scenario time they describe has passed; the numbers fill in
+   as the replay plays, and the run finishes in about 90 seconds.
+3. Type a reply in the **Passenger phone** panel (middle) and press Send, or press one of the three preset replies
+   under the box: "I can't travel before 4pm" (a real need), "I'm travelling with my mother in a wheelchair" (a claim
+   not in the records, flagged for the duty manager) and "I can go tomorrow" (releases the held seat). The plan card
+   and the Caseworker's sentence change on the page.
 
-## The agents
+In recorded mode (the default) the three preset replies use saved model answers; any other wording falls back to
+plain rules.
 
-The Investigator and the Caseworker are built. The Strategist and the duty manager are designed, not built.
+## Results from a recorded run
 
-| Agent | Its job | Why a rule can't do it |
+These are outputs of a simulation on an invented airline, not measurements from a real one.
+
+| | With Lifeboat | Without Lifeboat |
 |---|---|---|
-| **Investigator** | Reads the notices, checks the booking system, the backup and other airlines, and decides what to check next from what it found. It ends with the five facts and how sure it is. | Notices are free text and every cause is different. |
-| **Strategist** (designed, not built) | Tries a few plans in the simulator for a short, a medium and a long disruption, and puts forward the one that holds up in all three. | Nobody knows how long the disruption will last. |
-| **Caseworker** | Tells each passenger what to do, reads their reply in their own words, looks up their options and changes their plan. | "I'm travelling with my mother in a wheelchair" fits no form. |
+| Passengers who travelled to the airport for nothing | **16** | **922** |
+| Time until every affected passenger was told what to do | **10 min** | **3 h** |
+| Seats found the same day | **97 of 1,188** | **97 of 1,188** |
 
-## Everything else
+Lifeboat cannot make seats. The 97 are seats on later flights and invented seats on other airlines, found by the
+same Seat desk on both sides; what Lifeboat changes is who is told what, and when.
 
-| Part | Kind | Its job |
-|---|---|---|
-| **Replay** | plain code | Stands in for the real world, squeezing hours into about 90 seconds. |
-| **Alarm** | plain code | A circuit breaker on a fake booking system. It only wakes the Investigator. |
-| **Simulator** | plain code | Plays a plan forward and counts who ends up stranded. |
-| **Seat desk** | plain code | Gives out seats by need, one each, and works out what each passenger is owed. |
-| **Rulebook** | a file | The compensation amounts. They are sample values, not real law. |
-| **Guard** | plain code | Allows only listed actions, sets a time limit, and falls back to plain rules if a model fails. |
-| **Duty manager** | a person | Designed, not built: would click to approve a cancellation or the restart order. |
-| **Screens** | plain code | Show each agent's working, one passenger's phone, and the scoreboard. |
+The assumptions behind the numbers:
 
-Seats and money stay in plain code on purpose, so an agent can never get a number wrong.
+- The airline (about 60 flights and 9,000 passengers), its phone numbers and the disruption are invented. The airline
+  is generated from a fixed seed. The replay's updates are written in our own words, modelled on a cloud-outage
+  incident, not copied from a real one.
+- One disruption is played: a cloud-storage outage grounds 8 flights departing between 13:00 and 15:30 for the day,
+  affecting 1,188 passengers. Systems are down for about six hours. The cause is the cloud provider, so the airline
+  is not at fault.
+- Passengers follow the message they get and leave home two hours before the flight they are told to take. Both
+  sides use this one leaving-home rule.
+- Without Lifeboat is a baseline model of an airline with no such tool: the public notice goes out 3 hours after the
+  start, and rebooking starts when the systems return (after six hours), in booking order.
+- With Lifeboat replays the decisions logged in the run: the Investigator's five facts and the Seat desk's plans,
+  with the model answers saved from live Fireworks calls in `src/main/resources/recorded/answers.json`.
 
-## The five facts
+## Limitations
 
-Everything Lifeboat does follows from five facts about the disruption, whatever its cause.
+**Not built** (designed in `docs/architecture.md`, cut from `docs/scope.md`):
 
-1. Which flights cannot go.
-2. How long it will probably last, and how sure that is.
-3. Whether other airlines are hit too.
-4. Whether the airline's own systems are working.
-5. Whether the airline is at fault, which decides what passengers are owed.
+- **Strategist.** Would try a few restart plans in the Simulator for a short, medium and long disruption and put one
+  forward. No plan is chosen today: the Seat desk plans for the flights the Investigator reports grounded.
+- **Duty manager approvals.** A cancellation or restart order would wait for a duty manager's click (with a 10 s
+  demo timer if nobody clicks). Today a reply that proposes one, or a claim that would move a passenger forward, is
+  flagged for the duty manager with the plan unchanged; there is no approval screen or click.
+- **Second replay.** The every-airline-stopped scenario is cut; there is one replay only.
 
-## Who goes first (proposed)
+**Faked**:
 
-A passenger can say anything to the Caseworker, true or not. So their words never decide their place in the queue.
+- **Booking system.** A fake in-memory client whose health the replay sets, behind a Resilience4j circuit breaker
+  that wakes the Investigator. The Investigator's probes read the replay's health flag and text fields, not a real
+  booking API.
+- **Other airlines' seats.** Invented seats on three invented partner carriers (Northwind Air, Alba Air, Solair); no
+  real interline availability is checked.
+- **Compensation amounts.** Sample values in `src/main/resources/rules/rulebook.yaml` (220 when the airline is at
+  fault, 0 when not), not real law.
+- **Messages.** Shown only on the phone view; no real SMS, WhatsApp or push is sent. Nothing is stored: the airline,
+  the run, the event log and the caps all live in memory and reset when the process restarts.
 
-- **Place in the queue comes from the airline's own records:** already at the airport, an onward connection, a child
-  travelling alone, booked medical or mobility help, the last flight of the day.
-- **Words can move a passenger back or sideways, never forward.** "I can travel tomorrow" is accepted at once and
-  frees a seat. "Not before noon" changes which seat, not the place in the queue.
-- **A claim that would move a passenger forward goes to a person.** The Caseworker neither believes nor refuses it.
-  It notes the claim and flags it for the duty manager.
-- **The Caseworker asks who can wait**, and offers what the rulebook allows. Nobody lies in order to travel later.
+**What the Investigator does not yet work out itself**:
 
-## The scoreboard
+- Every update in `src/main/resources/replay/replay1.json` currently states the facts in its text: which flights
+  are grounded ("Flights departing between 13:00 and 15:30 are grounded: ZZ119, ZZ135, ..."), the expected length
+  and confidence ("about four hours, though we are not sure yet (low confidence)"), whether the airline is at fault
+  ("not a failure of our own systems"), what the backup is doing, and that other airlines report normal operations.
+- The Investigator's prompt (`src/main/java/dev/lifeboat/investigator/Investigator.java`) tells it to copy the
+  grounded flights exactly from the update and to use the length and confidence stated in the update.
+- Its three probes return readings from the replay file too: `probe_booking_system` checks the fake booking system's
+  health flag; `probe_backup` and `probe_other_airlines` return the update's backup and other-airlines text.
+- So it does not yet derive the five facts from raw readings; the updates still read like conclusions. Slice 7 in
+  `docs/scope.md` changes that.
+- The replay file also carries an answer key (`facts` on each update). Code uses it only when the model fails and
+  plain rules fill the facts; tests use it to check the recorded answers.
 
-The same disruption is played with and without Lifeboat. Two numbers are compared:
+## How to run it
 
-- passengers who travelled to the airport for a cancelled flight;
-- passengers with no outcome after six hours.
+Java 21 is needed; the Maven wrapper (`./mvnw`) is included. The app answers at http://localhost:8080.
 
-The "without" side is our own model of an airline with no such tool. Its assumptions are shown beside the numbers.
-Nothing here claims Lifeboat would have changed a real event.
+**Recorded mode (default)** — no model calls, uses the saved answers:
 
-## How it is built
+```sh
+./mvnw spring-boot:run
+```
 
-Java 21 and Spring Boot, everything in memory, one web page, one container in 512 MB. The agents call open models
-through Fireworks Nexus. A recorded mode plays the disruption with no model calls, so the page always works.
+**Live mode** — needs a Fireworks API key in the environment (never commit one; `.env.example` is the template, and
+the app reads the environment, so export the variables in your shell):
 
-Replay 1's updates are in `src/main/resources/replay/replay1.json`; they are written in our own words, modelled on
-the real cloud-outage reports, not copied from them. Saved model answers are in
-`src/main/resources/recorded/answers.json`. To record them from the live model, with `FIREWORKS_API_KEY` in the
-environment (never in a file):
+```sh
+LIFEBOAT_MODE=live FIREWORKS_API_KEY=... ./mvnw spring-boot:run
+```
+
+To record new answers from the live model while running:
 
 ```sh
 LIFEBOAT_MODE=live LIFEBOAT_RECORD=true ./mvnw spring-boot:run
-# in a second terminal, then wait about 90 seconds for the replay to finish:
+# in a second terminal; wait about 90 seconds for the replay to finish:
 curl -X POST http://localhost:8080/api/replay
 ```
 
-More detail: [docs/brief.md](docs/brief.md).
+**Environment variables** (from `src/main/resources/application.yaml`):
+
+| Variable | Default | What it does |
+|---|---|---|
+| `LIFEBOAT_MODE` | `recorded` | `live` calls the model; `recorded` plays saved answers. Recorded is also used when there is no key. |
+| `LIFEBOAT_RECORD` | `false` | `true` saves each live model answer under its call label to the record file. |
+| `FIREWORKS_API_KEY` | empty | The key for live calls. Leave it empty to run in recorded mode. |
+| `LIFEBOAT_RECORD_FILE` | `src/main/resources/recorded/answers.json` | Where live recording writes saved answers. |
+| `LIFEBOAT_REPLAY_SPEED` | `320` | Speed factor for the replay (`lifeboat.replay-speed`); 320 plays eight hours in about 90 seconds. |
+
+**Model.** Live calls go to Fireworks at `https://api.fireworks.ai/inference/v1/chat/completions` with model `auto`
+(`FireworksModelClient.MODEL`). Only the Investigator and the Caseworker call a model; seats, money, ranking,
+messages, the Simulator, the scoreboard, the Guard and the screens are plain code. Recorded mode makes zero HTTP
+calls.
+
+**Guard and caps.** Each model call has a 10 s wall-clock timeout, and the scenario clock pauses while it runs. Any
+failure, timeout or action not in the agent's fixed list falls back to plain rules. Caps are kept in memory and reset
+when the process restarts:
+
+- **Per visitor:** 20 Caseworker replies per visitor (an anonymous cookie id set by the server). After that, plain
+  rules carry on for that visitor.
+- **Daily, across all visitors:** 100 live model calls for replays (the Investigator) and 200 for replies (the
+  Caseworker), per wall-clock day. After a cap, that kind uses recorded answers where one is saved, otherwise plain
+  rules; the screen says so.
+- Recorded mode makes no live calls and never touches the caps.
+
+## How it was built
+
+Built with Claude Code through Fireworks Nexus. The implementer sessions ran on Claude Code's `auto` model, which
+Nexus routed to DeepSeek V4 Flash (model id `deepseek-v4p1-flash-1214-ultrafast`). The automated code review
+(`code-reviewer`) ran on Claude Sonnet 5.5 at high effort; the other reviewers ran on the session model
+(`docs/agents/stack.md`, "Review models"). AI assistance was material: the code, tests and docs were written with
+Claude Code and reviewed by automated reviewers, then checked and merged by a person.
+
+More detail: [docs/brief.md](docs/brief.md), [docs/scope.md](docs/scope.md) and [docs/architecture.md](docs/architecture.md).
