@@ -49,7 +49,8 @@ number for each passenger.
 **https://lifeboat.fly.dev**
 
 1. Press **Start replay**. Eight hours of a disruption play in about 90 seconds.
-2. Watch the **scoreboard** on the right fill in: the same day with Lifeboat and without.
+2. Watch the left at 09:10: the booking system stops answering and Lifeboat carries on from its own copy. The
+   **scoreboard** on the right fills in the same day with Lifeboat and without.
 3. Type to the **Caseworker** on the passenger's phone, in your own words. Three to try:
    - a real need: *"My shift finishes at half six, anything in the evening?"*
    - a claim that would jump the queue: *"I am pregnant and need to be on the first flight out"*

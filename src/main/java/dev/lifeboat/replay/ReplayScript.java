@@ -30,6 +30,14 @@ public record ReplayScript(LocalDateTime start, List<ReplayUpdate> updates) {
         }
     }
 
+    /**
+     * When Lifeboat's own copy of the flights and passengers was last refreshed: five minutes before the replay
+     * starts. The refresh from a real booking system is not built; the copy here is the invented airline.
+     */
+    public LocalDateTime copyTakenAt() {
+        return start.minusMinutes(5);
+    }
+
     /** The scenario time of the update after this one, or null when it is the last. */
     public LocalDateTime nextUpdateAfter(String id) {
         for (int i = 0; i < updates.size(); i++) {

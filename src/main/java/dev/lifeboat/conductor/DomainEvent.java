@@ -129,6 +129,20 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
                 "text", message.text());
     }
 
+    /**
+     * What the passengers without a seat were told: how many, one of their messages as a sample, and when they
+     * were first told anything.
+     */
+    public static Map<String, Object> othersTold(int count, Message sample, LocalDateTime firstAt) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", count);
+        data.put("firstAt", firstAt.toString());
+        data.put("action", sample.action().name());
+        data.put("text", sample.text());
+        data.put("at", sample.issuedAt().toString());
+        return Collections.unmodifiableMap(data);
+    }
+
     public static Map<String, Object> passengerReply(String passengerId, String text) {
         return Map.of("passengerId", passengerId, "text", text);
     }

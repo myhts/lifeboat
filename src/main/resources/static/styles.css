@@ -78,6 +78,9 @@ h2 {
 }
 .op.step { border-left-color: var(--accent); }
 .op.alarm { border-left-color: #e5534b; }
+.copy-note { margin: 0; font-size: 0.72rem; color: var(--muted); }
+.copy-note.takeover { color: #ff8b84; }
+.others-told { text-transform: none; letter-spacing: 0; color: var(--text); }
 .op-time {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
   color: var(--muted); font-size: 0.78rem; white-space: nowrap; padding-top: 1px;

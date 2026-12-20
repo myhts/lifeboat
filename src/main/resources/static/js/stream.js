@@ -5,7 +5,9 @@ import { addAirlineMessage, addCaseworkerMessage, addPassengerMessage, applySnap
 import { renderPlan, resetPlan } from './plan.js';
 import { initReply } from './reply.js';
 import { showCapNotice } from './cap.js';
-import { applyScoreboardSnapshot, applyStateChanges, initScoreboard, resetScoreboard } from './scoreboard.js';
+import { applyScoreboardSnapshot, applyStateChanges, initScoreboard, resetScoreboard,
+  setOthersTold } from './scoreboard.js';
+import { copyTime, setCopyTime, showCopyHealthy, showCopyTakeover } from './copy.js';
 import { initFlights } from './flights.js';
 import { advanceClock, addTimelineMark, resetTimeline } from './timeline.js';
 import { initStart, setRunning } from './start.js';
@@ -28,6 +30,9 @@ function handleSnapshot(snapshot) {
   resetPhone();
   resetPlan();
   resetScoreboard();
+  setCopyTime(snapshot.copyTakenAt);
+  if (snapshot.facts) showCopyTakeover();
+  else showCopyHealthy();
   if (snapshot.running) setRunning(true);
   else if (snapshot.demo || snapshot.facts) setRunning(false);
   if (snapshot.at) advanceClock(snapshot.at);
@@ -48,6 +53,7 @@ function handleEvent(event) {
     resetPhone();
     resetPlan();
     resetScoreboard();
+    showCopyHealthy();
     setRunning(true);
   }
   advanceClock(event.at);
@@ -60,7 +66,9 @@ function handleEvent(event) {
       addOps(stamp, 'Alarm opened', 'booking system breaker is ' + data.breaker, null, 'alarm');
       break;
     case 'alarm.takeover':
-      addOps(stamp, 'Lifeboat takes over', 'update ' + data.updateId, null, 'alarm');
+      showCopyTakeover();
+      addOps(stamp, 'Lifeboat takes over', 'The booking system is not answering. Working from its own copy of ' +
+        'today\'s flights and passengers, taken at ' + copyTime() + '.', null, 'alarm');
       break;
     case 'investigator.step':
       addOps(stamp, 'Investigator step ' + data.number + ' · ' + data.tool, data.result,
@@ -112,6 +120,10 @@ function handleEvent(event) {
       break;
     case 'passenger.states':
       applyStateChanges(data);
+      break;
+    case 'others.told':
+      setOthersTold(data);
+      addOps(stamp, 'Message to ' + data.count.toLocaleString('en') + ' passengers without a seat', data.text);
       break;
     case 'passengers.told':
       addOps(stamp, 'All passengers told', data.told + ' of ' + data.total);
