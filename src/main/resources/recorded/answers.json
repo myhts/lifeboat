@@ -158,5 +158,29 @@
   "u09/step-2" : {
     "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
     "toolCalls" : [ ]
+  },
+  "reply/i can't travel before 4pm" : {
+    "content" : "I've moved you to the first flight after 16:00; your new seat is confirmed.",
+    "toolCalls" : [ {
+      "id" : "reply-1",
+      "name" : "rebook_to_flight",
+      "arguments" : "{\"after\":\"16:00\"}"
+    } ]
+  },
+  "reply/i'm travelling with my mother in a wheelchair" : {
+    "content" : "I've flagged this for the duty manager; your plan is unchanged.",
+    "toolCalls" : [ {
+      "id" : "reply-2",
+      "name" : "flag_for_help",
+      "arguments" : "{}"
+    } ]
+  },
+  "reply/i can go tomorrow" : {
+    "content" : "I've released your held seat; we'll let you know when we can rebook you.",
+    "toolCalls" : [ {
+      "id" : "reply-3",
+      "name" : "release_seat",
+      "arguments" : "{}"
+    } ]
   }
 }

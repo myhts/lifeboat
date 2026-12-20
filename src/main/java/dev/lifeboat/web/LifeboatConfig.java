@@ -2,15 +2,17 @@ package dev.lifeboat.web;
 
 import dev.lifeboat.airline.Airline;
 import dev.lifeboat.alarm.FakeBookingSystem;
+import dev.lifeboat.caseworker.Caseworker;
 import dev.lifeboat.conductor.Conductor;
 import dev.lifeboat.conductor.EventLog;
-import dev.lifeboat.investigator.AssistantTurn;
-import dev.lifeboat.investigator.FireworksModelClient;
-import dev.lifeboat.investigator.Guard;
+import dev.lifeboat.guard.Caps;
+import dev.lifeboat.guard.Guard;
 import dev.lifeboat.investigator.Investigator;
-import dev.lifeboat.investigator.ModelClient;
-import dev.lifeboat.investigator.ModelClients;
-import dev.lifeboat.investigator.RecordedModelClient;
+import dev.lifeboat.model.AssistantTurn;
+import dev.lifeboat.model.FireworksModelClient;
+import dev.lifeboat.model.ModelClient;
+import dev.lifeboat.model.ModelClients;
+import dev.lifeboat.model.RecordedModelClient;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayScript;
 import dev.lifeboat.rules.Rulebook;
@@ -47,8 +49,15 @@ class LifeboatConfig {
     }
 
     @Bean
-    Guard guard(ReplayClock clock) {
-        return new Guard(clock);
+    Caps caps() {
+        return new Caps();
+    }
+
+    @Bean
+    Guard guard(ReplayClock clock, Caps caps) {
+        ModelClient recorded = new RecordedModelClient(
+                RecordedModelClient.readClasspath("/recorded/answers.json"));
+        return new Guard(clock, Guard.DEFAULT_TIMEOUT, caps, recorded);
     }
 
     @Bean
@@ -59,6 +68,11 @@ class LifeboatConfig {
     @Bean
     Investigator investigator(Guard guard, ModelClient modelClient, FakeBookingSystem bookingSystem) {
         return new Investigator(guard, modelClient, bookingSystem);
+    }
+
+    @Bean
+    Caseworker caseworker(Guard guard, ModelClient modelClient) {
+        return new Caseworker(guard, modelClient);
     }
 
     @Bean
@@ -84,8 +98,9 @@ class LifeboatConfig {
     @Bean
     Conductor conductor(EventLog log, ReplayClock clock, Airline airline, Investigator investigator,
                         SeatDesk seatDesk, Messages messages, FakeBookingSystem bookingSystem,
-                        ReplayScript script,
+                        ReplayScript script, Caseworker caseworker, Caps caps,
                         @Value("${lifeboat.replay-speed:320}") double speed) {
-        return new Conductor(log, clock, airline, investigator, seatDesk, messages, bookingSystem, script, speed);
+        return new Conductor(log, clock, airline, investigator, seatDesk, messages, bookingSystem, script, speed,
+                caseworker, caps);
     }
 }

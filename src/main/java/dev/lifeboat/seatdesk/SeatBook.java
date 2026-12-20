@@ -19,6 +19,16 @@ public final class SeatBook {
         return true;
     }
 
+    /** Frees the passenger's held seat, if they have one. */
+    public Optional<Seat> release(String passengerId) {
+        Seat seat = seatByPassenger.remove(passengerId);
+        if (seat == null) {
+            return Optional.empty();
+        }
+        heldBySeat.remove(seat.id());
+        return Optional.of(seat);
+    }
+
     public boolean isHeld(String seatId) {
         return heldBySeat.containsKey(seatId);
     }

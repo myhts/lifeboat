@@ -1,4 +1,4 @@
-package dev.lifeboat.investigator;
+package dev.lifeboat.model;
 
 import java.nio.file.Path;
 import java.util.Map;

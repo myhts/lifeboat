@@ -1,12 +1,17 @@
 package dev.lifeboat.conductor;
 
 import dev.lifeboat.airline.Passenger;
+import dev.lifeboat.caseworker.CaseworkerAction;
+import dev.lifeboat.caseworker.CaseworkerStep;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.investigator.InvestigatorStep;
 import dev.lifeboat.replay.ReplayUpdate;
 import dev.lifeboat.seatdesk.Message;
+import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.Seat;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -54,11 +59,48 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
                 "departure", seat.departure().toString());
     }
 
+    public static Map<String, Object> seatReleased(Passenger passenger, Seat seat) {
+        return Map.of("passengerId", passenger.id(), "seatId", seat.id());
+    }
+
+    /** The plan card drawn by code: the action, the seat (or null) and the next update time (or null). */
+    public static Map<String, Object> planUpdated(Plan plan) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("passengerId", plan.passengerId());
+        data.put("action", plan.action().name());
+        data.put("seat", plan.seat() == null ? null : Map.of(
+                "id", plan.seat().id(),
+                "carrier", plan.seat().carrier(),
+                "flightNumber", plan.seat().flightNumber(),
+                "destination", plan.seat().destination(),
+                "departure", plan.seat().departure().toString()));
+        data.put("nextUpdateAt", plan.nextUpdateAt() == null ? null : plan.nextUpdateAt().toString());
+        return Collections.unmodifiableMap(data);
+    }
+
     public static Map<String, Object> messageIssued(Message message) {
         return Map.of(
                 "passengerId", message.passengerId(),
                 "action", message.action().name(),
                 "text", message.text());
+    }
+
+    public static Map<String, Object> passengerReply(String passengerId, String text) {
+        return Map.of("passengerId", passengerId, "text", text);
+    }
+
+    public static Map<String, Object> caseworkerStep(CaseworkerStep step) {
+        return Map.of("number", step.number(), "model", step.model(), "tool", step.tool(),
+                "arguments", step.arguments(), "result", step.result(), "thought", step.thought());
+    }
+
+    public static Map<String, Object> caseworkerAction(String passengerId, CaseworkerAction action,
+                                                       boolean flagged) {
+        return Map.of(
+                "passengerId", passengerId,
+                "action", action.name(),
+                "sentence", action.sentence(),
+                "flagged", flagged);
     }
 
     public static Map<String, Object> error(String task, RuntimeException failure) {

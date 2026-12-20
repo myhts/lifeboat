@@ -32,7 +32,20 @@
       <h2>Passenger phone</h2>
       <button class="start-button phone-start">Start replay</button>
       <p id="phone-name" class="muted">Waiting for the replay to choose the passenger.</p>
+      <p id="cap-notice" class="cap-notice" hidden></p>
+      <div id="plan-card" class="plan-card" hidden></div>
       <div id="phone-chat"><p id="phone-empty" class="muted">No message yet.</p></div>
+      <form id="reply-form" class="reply-form" autocomplete="off">
+        <input id="reply-input" type="text" placeholder="Reply as the passenger..." maxlength="500"
+               aria-label="Reply as the passenger">
+        <button type="submit" id="reply-send" class="send-button">Send</button>
+      </form>
+      <div id="reply-presets" class="reply-presets">
+        <button type="button" class="preset" data-text="I can't travel before 4pm">I can't travel before 4pm</button>
+        <button type="button" class="preset" data-text="I'm travelling with my mother in a wheelchair">I'm travelling with my mother in a wheelchair</button>
+        <button type="button" class="preset" data-text="I can go tomorrow">I can go tomorrow</button>
+      </div>
+      <p id="reply-status" class="muted reply-status"></p>
     </section>
 
     <section class="panel scoreboard">

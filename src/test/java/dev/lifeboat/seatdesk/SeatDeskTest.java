@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.lifeboat.airline.Airline;
 import dev.lifeboat.airline.Flight;
 import dev.lifeboat.airline.Passenger;
+import dev.lifeboat.caseworker.CaseworkerAction;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.rules.Rulebook;
 import java.time.Duration;
@@ -87,6 +88,110 @@ class SeatDeskTest {
         assertThat(second.seat().carrier()).isNotEqualTo("ZZ");
         assertThat(first.seat().id()).isNotEqualTo(second.seat().id());
         assertThat(desk.seatBook().hold(first.seat(), "P9")).isFalse();
+    }
+
+    @Test
+    void optionsListTheSeatsItCanOfferInDepartureOrder() {
+        Flight grounded = new Flight("ZZ1", "MAN", "DUB",
+                LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
+        Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
+        Passenger p2 = new Passenger("P2", "Ben", "+44 7700 900002", "ZZ1", false, false, false, false);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(grounded), List.of(p1, p2)), RULEBOOK);
+
+        Plan first = desk.planFor(p1, facts(Duration.ofHours(4)), START);
+        Plan second = desk.planFor(p2, facts(Duration.ofHours(4)), START);
+
+        List<Seat> options = desk.options(p1);
+        assertThat(first.seat().id()).isEqualTo("NW-DUB-1");
+        assertThat(first.seat().departure()).isEqualTo(LocalDateTime.of(2027, 3, 1, 15, 0));
+        assertThat(second.seat().id()).isEqualTo("NW-DUB-2");
+        assertThat(options).extracting(Seat::id).doesNotContain("NW-DUB-2");
+        assertThat(options).extracting(Seat::departure).isSorted();
+        assertThat(options).filteredOn(seat -> seat.departure().getHour() >= 16).first()
+                .extracting(Seat::id).isEqualTo("AL-DUB-2");
+    }
+
+    @Test
+    void theNextOptionAfterFourPmIsTheSecondWave() {
+        Flight grounded = new Flight("ZZ1", "MAN", "MAD",
+                LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
+        Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(grounded), List.of(p1)), RULEBOOK);
+
+        Plan plan = desk.planFor(p1, facts(Duration.ofHours(4)), START);
+        List<Seat> options = desk.options(p1);
+
+        assertThat(plan.seat().id()).isEqualTo("NW-MAD-1");
+        assertThat(plan.seat().departure()).isEqualTo(LocalDateTime.of(2027, 3, 1, 15, 0));
+        assertThat(options).filteredOn(seat -> seat.departure().getHour() >= 16).first()
+                .satisfies(seat -> {
+                    assertThat(seat.id()).isEqualTo("NW-MAD-2");
+                    assertThat(seat.departure()).isEqualTo(LocalDateTime.of(2027, 3, 1, 17, 0));
+                });
+    }
+
+    @Test
+    void releaseFreesTheSeatAndFollowsTheRulebookLine() {
+        Flight grounded = new Flight("ZZ1", "MAN", "DUB",
+                LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
+        Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(grounded), List.of(p1)), RULEBOOK);
+        Plan plan = desk.planFor(p1, facts(Duration.ofHours(4)), START);
+
+        SeatDesk.Applied waitAtHome = desk.apply(p1,
+                new CaseworkerAction(CaseworkerAction.RELEASE_SEAT, java.util.Map.of(), "Released."),
+                facts(Duration.ofHours(4)), START.plusMinutes(10));
+
+        assertThat(waitAtHome.flagged()).isFalse();
+        assertThat(waitAtHome.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
+        assertThat(waitAtHome.plan().seat()).isNull();
+        assertThat(desk.seatBook().isHeld(plan.seat().id())).isFalse();
+        assertThat(desk.seatBook().seatOf("P1")).isEmpty();
+
+        Plan again = desk.planFor(p1, facts(Duration.ofHours(4)), START);
+        assertThat(again.seat()).isNotNull();
+        SeatDesk.Applied cancelled = desk.apply(p1,
+                new CaseworkerAction(CaseworkerAction.RELEASE_SEAT, java.util.Map.of(), "Released."),
+                facts(Duration.ofHours(6)), START.plusMinutes(10));
+        assertThat(cancelled.plan().action()).isEqualTo(Plan.Action.CANCELLED);
+    }
+
+    @Test
+    void rebookMovesToTheEarliestOptionAfterTheTimeOrANamedSeat() {
+        Flight grounded = new Flight("ZZ1", "MAN", "DUB",
+                LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
+        Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(grounded), List.of(p1)), RULEBOOK);
+        desk.planFor(p1, facts(Duration.ofHours(4)), START);
+
+        SeatDesk.Applied after = desk.apply(p1,
+                new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
+                        java.util.Map.of("after", "16:00"), "Moved."),
+                facts(Duration.ofHours(4)), START.plusMinutes(10));
+
+        assertThat(after.flagged()).isFalse();
+        assertThat(after.plan().seat().id()).isEqualTo("NW-DUB-2");
+        assertThat(after.plan().seat().departure()).isEqualTo(LocalDateTime.of(2027, 3, 1, 17, 0));
+        assertThat(desk.seatBook().isHeld("NW-DUB-1")).isFalse();
+        assertThat(desk.seatBook().isHeld("NW-DUB-2")).isTrue();
+
+        SeatDesk.Applied named = desk.apply(p1,
+                new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
+                        java.util.Map.of("seatId", "NW-DUB-3"), "Moved."),
+                facts(Duration.ofHours(4)), START.plusMinutes(20));
+
+        assertThat(named.flagged()).isFalse();
+        assertThat(named.plan().seat().id()).isEqualTo("NW-DUB-3");
+        assertThat(desk.seatBook().isHeld("NW-DUB-2")).isFalse();
+        assertThat(desk.seatBook().isHeld("NW-DUB-3")).isTrue();
+
+        SeatDesk.Applied invented = desk.apply(p1,
+                new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
+                        java.util.Map.of("seatId", "NW-DUB-9"), "Moved."),
+                facts(Duration.ofHours(4)), START.plusMinutes(30));
+
+        assertThat(invented.flagged()).isTrue();
+        assertThat(invented.plan().seat().id()).isEqualTo("NW-DUB-3");
     }
 
     @Test

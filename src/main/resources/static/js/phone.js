@@ -1,4 +1,4 @@
-// Middle column: the demo passenger's phone, one chat bubble per message.
+// Middle column: the demo passenger's phone, chat bubbles on both sides.
 let demo = null;
 const bubbleKeys = new Set();
 
@@ -13,24 +13,26 @@ function renderPhoneHeader() {
   nameEl.textContent = demo.name + ' · ' + demo.id + ' · flight ' + demo.flightNumber;
 }
 
-function addBubble(text, stamp, key) {
-  if (key) {
-    if (bubbleKeys.has(key)) return;
-    bubbleKeys.add(key);
-  }
+function addBubble(role, text, iso, flagged) {
+  const key = role + '|' + (iso || '') + '|' + text;
+  if (bubbleKeys.has(key)) return;
+  bubbleKeys.add(key);
   const chat = document.getElementById('phone-chat');
   const empty = document.getElementById('phone-empty');
   if (empty) empty.remove();
   const bubble = document.createElement('div');
-  bubble.className = 'bubble';
+  bubble.className = 'bubble ' + role;
   const textEl = document.createElement('div');
   textEl.className = 'bubble-text';
   textEl.textContent = text;
   bubble.appendChild(textEl);
-  if (stamp) {
+  const metaBits = [];
+  if (iso) metaBits.push(time(iso));
+  if (flagged) metaBits.push('flagged for the duty manager');
+  if (metaBits.length) {
     const meta = document.createElement('div');
     meta.className = 'bubble-meta';
-    meta.textContent = stamp;
+    meta.textContent = metaBits.join(' · ');
     bubble.appendChild(meta);
   }
   chat.appendChild(bubble);
@@ -58,9 +60,29 @@ export function setDemo(data) {
   renderPhoneHeader();
 }
 
-export function addMessage(passengerId, text, stamp) {
+export function addAirlineMessage(passengerId, text, iso) {
   if (!demo || passengerId !== demo.id) return;
-  addBubble(text, stamp, passengerId + '|' + stamp + '|' + text);
+  addBubble('airline', text, iso, false);
+}
+
+export function addCaseworkerMessage(passengerId, text, iso, flagged) {
+  if (!demo || (passengerId && passengerId !== demo.id)) return;
+  addBubble('caseworker', text, iso, flagged);
+}
+
+export function addPassengerMessage(passengerId, text, iso) {
+  if (!demo || (passengerId && passengerId !== demo.id)) return;
+  addBubble('passenger', text, iso, false);
+}
+
+export function applySnapshotChat(entries) {
+  if (!entries) return;
+  for (const entry of entries) {
+    const id = demo ? demo.id : null;
+    if (entry.role === 'passenger') addPassengerMessage(id, entry.text, entry.at);
+    else if (entry.role === 'caseworker') addCaseworkerMessage(id, entry.text, entry.at, false);
+    else addAirlineMessage(id, entry.text, entry.at);
+  }
 }
 
 export function initPhone() {
@@ -69,9 +91,6 @@ export function initPhone() {
     .then(data => {
       if (!data) return;
       setDemo(data);
-      if (data.message) {
-        const stamp = time(data.messageAt);
-        addBubble(data.message, stamp, data.id + '|' + stamp + '|' + data.message);
-      }
+      if (data.message) addAirlineMessage(data.id, data.message, data.messageAt);
     });
 }

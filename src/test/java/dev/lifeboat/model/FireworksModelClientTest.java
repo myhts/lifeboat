@@ -1,8 +1,9 @@
-package dev.lifeboat.investigator;
+package dev.lifeboat.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.lifeboat.Json;
+import dev.lifeboat.investigator.Investigator;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,5 +45,29 @@ class FireworksModelClientTest {
         JsonNode tool = sent.path(2);
         assertThat(tool.path("role").asString()).isEqualTo("tool");
         assertThat(tool.path("tool_call_id").asString()).isEqualTo("call_1");
+    }
+
+    @Test
+    void eachToolIsSentWithItsOwnDescriptionAndParameters() {
+        List<String> bodies = new ArrayList<>();
+        HttpTransport transport = (url, key, body) -> {
+            bodies.add(body);
+            return "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}";
+        };
+        FireworksModelClient client = new FireworksModelClient("the-key", transport, false, Path.of("unused"));
+        Tool rebook = new Tool("rebook_to_flight", "Move to a later seat.",
+                java.util.Map.of("type", "object", "properties",
+                        java.util.Map.of("after", java.util.Map.of("type", "string"))));
+
+        client.complete(new ModelRequest("reply/1", List.of(ChatMessage.user("I can't travel before 4pm.")),
+                List.of(rebook)));
+
+        JsonNode tools = Json.MAPPER.readTree(bodies.getFirst()).path("tools");
+        assertThat(tools).hasSize(1);
+        JsonNode function = tools.path(0).path("function");
+        assertThat(function.path("name").asString()).isEqualTo("rebook_to_flight");
+        assertThat(function.path("description").asString()).isEqualTo("Move to a later seat.");
+        assertThat(function.path("parameters").path("properties").path("after").path("type").asString())
+                .isEqualTo("string");
     }
 }
