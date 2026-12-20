@@ -23,13 +23,26 @@ is a part of Lifeboat:
 
 | What goes wrong on the day | What Lifeboat does about it |
 |---|---|
-| **The warning tools go down with everything else.** The systems that know who is booked, and how to reach them, are the ones that failed. | It is built to run outside the airline's main systems, on its own copy of the day's flights, passengers and phone numbers. An alarm notices that the booking system has stopped answering, and Lifeboat takes over. |
+| **The warning tools go down with everything else.** The systems that know who is booked, and how to reach them, are the ones that failed. | It is built to run outside the airline's main systems, on its own copy of the day's flights, passengers and phone numbers, refreshed while those systems are healthy. An alarm notices that the booking system has stopped answering, and Lifeboat takes over from the last good copy. |
 | **Nobody knows how long it will last, so nobody is told anything.** A cancellation cannot be taken back, so an airline waits to be sure, and passengers set off for the airport. | It does not wait to be sure. An AI agent reads each update as it arrives and works out how long, and how certain. "Wait at home, next update at 09:30" is right whether the outage lasts one hour or six. |
 | **Thousands of people need a conversation at the same moment.** Counters and call centres take them one at a time, in the order they arrive. | A second AI agent reads every reply as it comes, in the passenger's own words. Seats go by need, from the airline's records, and a passenger who can travel tomorrow gives their seat back. |
 
 Lifeboat would not have saved one flight on either day. It changes what the passenger lives through:
 
 ![The same morning twice: without Lifeboat 922 passengers travel to the airport for nothing; with Lifeboat, 16](docs/img/same-morning-twice.svg)
+
+### If the systems are down, where does Lifeboat get its data?
+
+From before they went down. Lifeboat needs only three things: today's flights, who is booked on each, and a phone
+number for each passenger.
+
+| Question | Answer |
+|---|---|
+| How does it get the copy? | It is refreshed every few minutes while the airline's systems are healthy. Airlines already send each flight's passenger list from the booking system to check-in and ground handling (the industry's PNL and ADL messages), so Lifeboat would be one more receiver. |
+| Where is it kept? | Somewhere that does not share the main systems' fate: a different provider and a different network. |
+| What happens when the alarm opens? | Lifeboat stops refreshing and works from the last good copy. |
+| Is an old copy good enough? | A booking made in the last few minutes is missing. Who flies today changes little in the final hours, and a passenger Lifeboat misses is no worse off than today. |
+| Is this built? | The copy is: in this demo it is the invented airline, loaded when the app starts. The refresh from a real booking system is not. |
 
 ## Try it in one minute
 
@@ -81,8 +94,8 @@ More: [docs/architecture.md](docs/architecture.md).
 - **Only the first kind of day is built.** The day when every airline stops, like 13 November, needs seats given
   out before the restart and offers sent in waves. That is designed, not built, and so are a third agent (the
   Strategist, which tests restart plans before choosing one) and an approval screen for the duty manager.
-- **What an airline would need.** A daily copy of its bookings and phone numbers held outside its main systems, and
-  a way to send messages that does not depend on them.
+- **What an airline would need.** A feed of its passenger lists into a copy held outside its main systems, a way to
+  send messages that does not depend on them, and the same care for that personal data as for the original.
 - **Nothing is stored.** The run, the log and the caps live in memory and reset when the app restarts.
 
 The full list is in [docs/results.md](docs/results.md).

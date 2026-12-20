@@ -79,7 +79,7 @@ The decisions that describe them (ADR 0001, 0009, 0010) are kept as written.
 
 | Now | Would become | Clean? |
 |---|---|---|
-| `Airline` from a fixed seed | A real flight and passenger feed | Dirtiest: a snapshot against a live, changing feed |
+| `Airline` from a fixed seed, loaded at the start | A copy of today's flights, passengers and phone numbers, refreshed every few minutes from the airline's passenger lists while its systems are healthy, and frozen when the alarm opens | Dirtiest: the copy is only as fresh as the last refresh, and it holds personal data |
 | Fake booking system and breaker | Real booking API health (`BookingSystem`) | Clean |
 | Replay file | Real incident updates | Mostly: time becomes the wall clock |
 | Invented seats on other airlines | Real interline availability | The interface is clean; the data is invented |
