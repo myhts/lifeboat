@@ -99,4 +99,15 @@ Nothing here claims Lifeboat would have changed a real event.
 Java 21 and Spring Boot, everything in memory, one web page, one container in 512 MB. The agents call open models
 through Fireworks Nexus. A recorded mode plays the disruption with no model calls, so the page always works.
 
+Replay 1's updates are in `src/main/resources/replay/replay1.json`; they are written in our own words, modelled on
+the real cloud-outage reports, not copied from them. Saved model answers are in
+`src/main/resources/recorded/answers.json`. To record them from the live model, with `FIREWORKS_API_KEY` in the
+environment (never in a file):
+
+```sh
+LIFEBOAT_MODE=live LIFEBOAT_RECORD=true ./mvnw spring-boot:run
+# in a second terminal, then wait about 90 seconds for the replay to finish:
+curl -X POST http://localhost:8080/api/replay
+```
+
 More detail: [docs/brief.md](docs/brief.md).

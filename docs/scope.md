@@ -19,7 +19,7 @@ Only what the source asks for. A row needs a line of the source.
 | 3 | "A replay that plays a disruption's updates in order, squeezing 6 to 11 hours into about 90 seconds" | A JSON file of timed updates; a player that owns the one `ReplayClock` and a speed factor | `ReplayPlayerTest` (manual clock): order kept, 6–11 h plays in about 90 s |
 | 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | The **Investigator**: a loop of at most five steps (probe the booking system, the backup, other airlines), then the five facts. Each step is kept for the operations screen. Recorded answers by default; Fireworks `auto` when live; rules fallback | `InvestigatorTest` on hand-written fixtures: probes in order, loop stops at five steps, every step kept, facts out, rules fallback; `RecordedModeTest`: zero HTTP calls |
 | 5 | "Passenger plans: rank the passengers, find seats, hold one seat for each person, and work out what each is owed from a rules file" | The **Seat desk**: rank from records (at the airport, onward connection, child alone, medical or mobility need, last flight of the day); a seat pool of later flights and invented seats on other airlines; owed from a YAML Rulebook | `SeatDeskTest`: ranking order, no seat held twice, owed from the Rulebook |
-| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger, issued again only when their plan or the facts change | `MessagesTest`: a change gives a new message; no change, no message |
+| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger, issued again only when their plan or a fact they can see changes | `MessagesTest`: a plan change gives a new message; a change in facts they cannot see gives no message; no change, no message |
 | 7 | "Replies: a passenger answers in their own words, and the agent changes that passenger's plan" | The **Caseworker**: a reply endpoint and the phone view; the agent maps free text to one action from the fixed list; the Seat desk applies it | `CaseworkerTest` (hand-written fixture): "I can't travel before noon" changes that passenger's plan |
 | 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One rule for when a passenger leaves home, used by both | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
 | 9 | "Two screens, kept live by server-sent events: operations, and one passenger's phone" | One plain-JS page with the operations view, one passenger's phone view and the scoreboard; SSE fed by the event log; the operations view shows each agent's steps | `SseEndpointTest`: a plan change reaches the stream. The page has no tests ("The page has no tests") |
@@ -70,6 +70,26 @@ What the source leaves open and the build can't start without. One line each; th
 - The fixed action list: keep plan, hold seat, release seat, rebook to a flight, send message, flag for help, propose
   cancellation (needs a click), propose restart order (needs a click).
 - The fixed plan list for the Strategist: keep at home and rebook on other airlines; hold at home and restart; cancel.
+- Replay 1 starts when the page's Start replay button calls `POST /api/replay`; playing a replay that has already
+  played is refused. The demo passenger is the top-ranked passenger on the first flight grounded in replay 1, exposed
+  by `GET /api/demo` and by events. Replay 1's updates are written in our own words, modelled on the cloud outage,
+  and include the booking system's health so the breaker opens.
+- One Conductor owns a single-thread queue and is the only writer of the event log; SSE reads the log. The replay
+  player advances the one `ReplayClock` on its own thread and submits updates to the Conductor.
+- Recorded answers live in `src/main/resources/recorded/answers.json`; the live client writes each answer there when
+  `LIFEBOAT_RECORD=true`, and tests use their own hand-written fixtures.
+- One screen, plain HTML, CSS and JavaScript, no framework. Dark control-room theme, one accent colour, system
+  fonts. On a narrow screen only the phone shows.
+- Top: the scenario clock and a timeline. Left: agents at work, each step appearing as it happens with its model
+  and time. Middle: one passenger's phone with chat bubbles. Right: the scoreboard.
+- The scoreboard is two grids of 9,000 dots, with Lifeboat and without, one dot per passenger, coloured by state
+  (at home, on the way, at the airport for nothing, rebooked). The stream sends one small state code per passenger
+  and only the changes. The "100 passengers" rule applies to passenger records, not to these codes.
+- Slice 3 builds the frame and the theme. Slice 4 builds the dot grids.
+- Split the page: `index.html`, `styles.css`, and one small script per panel (stream, agents, phone, scoreboard),
+  as plain ES modules with no build step. No file over about 150 lines.
+- A passenger gets a new message only when their plan changes or a fact they can see changes.
+- The six-hour line between "wait at home" and "cancelled" moves to the Rulebook file.
 
 ## Slices
 
@@ -83,13 +103,13 @@ Its pull request ticks its box.
 - [x] 2. Put the skeleton online (row 12) · 30 min · after 1
       Done when: the flights page answers at a public link from the container in 512 MB.
       Done: https://lifeboat.fly.dev on Fly.io (app `lifeboat`, London, one 512 MB machine; `fly.toml`).
-- [ ] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
-      · 240 min · after 2
+- [x] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
+      · 300 min · after 2
       Done when: replay 1 plays; the breaker opens and wakes the Investigator; the Investigator fills the five facts
       from a live Fireworks call, keeping each step, and that answer is saved as a recorded answer; the same replay
       in recorded mode makes zero model calls; the Seat desk ranks and holds one seat; one passenger's message
       appears on the page as the replay plays (SSE); a slow or failing model falls back to rules.
-- [ ] 4. All passengers and the scoreboard (rows 5, 6, 8, 15) · 180 min · after 3
+- [ ] 4. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 3
       Done when: all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every
       change; the page shows both scoreboard numbers with and without Lifeboat, through one leaving-home rule.
 - [ ] 5. The Caseworker replies (rows 7, 9: phone view, 15, 13: visitor cap) · 150 min · after 4
@@ -124,4 +144,4 @@ What the source rules out, and what it never asks for. Each is a point for the n
 - Real SMS or WhatsApp sending; messages show only on the phone view: not asked
 - Deployment, Kubernetes, CI workflows: not asked
 - Persistence across restarts: not asked
-- Styling past usable, extra error cases: not asked
+- Styling past this design: not asked

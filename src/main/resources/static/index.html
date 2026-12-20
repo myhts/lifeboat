@@ -4,59 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lifeboat</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; color: #1b1f24; }
-    table { border-collapse: collapse; }
-    th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid #d0d7de; }
-    td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  </style>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <h1>Lifeboat</h1>
-  <p>An invented airline with invented passengers. It has no link to any real airline.</p>
-  <p id="summary">Loading flights...</p>
-  <table>
-    <thead>
-      <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Booked</th><th>Seats</th></tr>
-    </thead>
-    <tbody id="flights"></tbody>
-  </table>
-  <script>
-    function time(isoDateTime) {
-      return isoDateTime.slice(11, 16);
-    }
+  <header class="topbar">
+    <span class="brand">LIFEBOAT</span>
+    <button id="start">Start replay</button>
+    <div class="clock">
+      <span class="label">Scenario clock</span>
+      <span id="clock">--:--</span>
+    </div>
+    <div class="timeline" aria-label="Replay timeline">
+      <div class="timeline-track"></div>
+      <div id="timeline-marks"></div>
+      <div class="timeline-cursor" id="timeline-cursor"></div>
+    </div>
+    <span id="status">Replay not started.</span>
+  </header>
 
-    function cell(row, text, className) {
-      const td = row.insertCell();
-      td.textContent = text;
-      if (className) td.className = className;
-    }
+  <main class="screen">
+    <section class="panel agents">
+      <h2>Agents at work</h2>
+      <div id="ops"><p id="ops-empty" class="muted">Nothing yet.</p></div>
+    </section>
 
-    fetch('/api/flights')
-      .then(response => {
-        if (!response.ok) throw new Error('flights answered ' + response.status);
-        return response.json();
-      })
-      .then(flights => {
-        const body = document.getElementById('flights');
-        let passengers = 0;
-        for (const f of flights) {
-          const row = body.insertRow();
-          cell(row, f.number);
-          cell(row, f.origin);
-          cell(row, f.destination);
-          cell(row, time(f.departure));
-          cell(row, time(f.arrival));
-          cell(row, f.booked, 'num');
-          cell(row, f.seats, 'num');
-          passengers += f.booked;
-        }
-        document.getElementById('summary').textContent =
-          flights.length + ' flights, ' + passengers.toLocaleString('en') + ' passengers.';
-      })
-      .catch(error => {
-        document.getElementById('summary').textContent = 'Could not load the flights: ' + error.message;
-      });
-  </script>
+    <section id="phone" class="panel">
+      <h2>Passenger phone</h2>
+      <p id="phone-name" class="muted">Waiting for the replay to choose the passenger.</p>
+      <div id="phone-chat"><p id="phone-empty" class="muted">No message yet.</p></div>
+    </section>
+
+    <section class="panel scoreboard">
+      <h2>Scoreboard</h2>
+      <p class="muted">With Lifeboat and without, one dot per passenger.</p>
+      <div class="placeholder" id="scoreboard-placeholder"></div>
+    </section>
+  </main>
+
+  <section class="flights">
+    <h2>Flights</h2>
+    <p id="summary">Loading flights...</p>
+    <table>
+      <thead>
+        <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Booked</th><th>Seats</th></tr>
+      </thead>
+      <tbody id="flights"></tbody>
+    </table>
+  </section>
+
+  <script type="module" src="/js/stream.js"></script>
 </body>
 </html>

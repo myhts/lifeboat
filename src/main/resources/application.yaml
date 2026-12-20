@@ -3,3 +3,9 @@ spring:
     name: lifeboat
 server:
   shutdown: graceful
+lifeboat:
+  mode: ${LIFEBOAT_MODE:recorded}
+  record: ${LIFEBOAT_RECORD:false}
+  fireworks-api-key: ${FIREWORKS_API_KEY:}
+  record-file: ${LIFEBOAT_RECORD_FILE:src/main/resources/recorded/answers.json}
+  replay-speed: 320
