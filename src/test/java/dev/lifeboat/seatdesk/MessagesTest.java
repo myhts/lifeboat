@@ -35,7 +35,9 @@ class MessagesTest {
 
         Seat otherSeat = new Seat("AL-DUB-1", "Alba Air", "AL201", "DUB", NOW.plusHours(5));
         Plan differentSeat = new Plan("P1", Plan.Action.COME, otherSeat, NEXT);
-        assertThat(messages.issue(PASSENGER, differentSeat, FACTS, NEXT)).isPresent();
+        assertThat(messages.issue(PASSENGER, differentSeat, FACTS, NEXT)).map(Message::text).hasValueSatisfying(
+                text -> assertThat(text).startsWith("Your seat has changed. We now hold seat AL-DUB-1")
+                        .contains("come to the airport"));
 
         Plan waitAtHome = new Plan("P1", Plan.Action.WAIT_AT_HOME, null, NEXT);
         assertThat(messages.issue(PASSENGER, waitAtHome, FACTS, NEXT)).isPresent();
@@ -73,7 +75,11 @@ class MessagesTest {
         assertThat(wait).contains("wait at home");
         assertThat(cancelled).contains("cancelled");
         assertThat(cancelled).contains("Next update at 09:10");
-        assertThat(later).contains("You chose to travel later; your seat is released and we will send a new plan");
+        assertThat(come).startsWith("We're sorry").contains("reply and tell us");
+        assertThat(wait).contains("do not travel to the airport").contains("keep your place in the queue");
+        assertThat(cancelled).contains("do not travel to the airport")
+                .contains("Rebooking for later days opens when the airline's booking system is back");
+        assertThat(later).contains("We have released your seat so another passenger can use it today");
         assertThat(later).doesNotContain("could not find another seat");
         assertThat(messages.lastMessageOf("P1")).map(Message::text).contains(later);
     }

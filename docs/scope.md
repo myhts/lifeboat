@@ -79,10 +79,12 @@ What the source leaves open and the build can't start without. One line each; th
   demo passenger holds NW-MAD-1 at 15:00 and the next option after 16:00 is NW-MAD-2 at 17:00); "I'm travelling with
   my mother in a wheelchair" is a claim not in the records that would move the passenger forward (flagged for the
   duty manager, plan unchanged, shown as "flagged for the duty manager"); "I can go tomorrow" releases the held seat
-  and the plan becomes "Travelling later", with the message "You chose to travel later; your seat is released and
-  we will send a new plan".
+  and the plan becomes "Travelling later", with the message "Thank you for telling us. We have released your seat so
+  another passenger can use it today."
+- Every message to a passenger has the same four parts: sorry and what happened; what to do now; what happens next;
+  that they can reply, and when the next update comes. A message promises only what is built.
 - The Caseworker makes one model call; the fixed action list is its tool list. Every tool takes a required
-  `message` string argument: one short sentence to the passenger. The model calls exactly one action tool; the
+  `message` string argument: a short, kind message to the passenger, at most three sentences. The model calls exactly one action tool; the
   sentence is read from `message`, and the message content is used only if that argument is missing. A valid
   action with no sentence is not a failure: plain code writes a template sentence for that action. The Guard
   refuses any tool call not in the request's tool list, and each agent owns its tool definitions and passes them

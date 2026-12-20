@@ -177,15 +177,21 @@ public final class SeatDesk {
         };
     }
 
+    /** Said when the Seat desk will not make a change on a passenger's words alone: why, and what stays true. */
+    public static final String FLAGGED_SENTENCE =
+            "I can't make that change from a message alone: seats go in an order set from the airline's records, "
+                    + "so that it is fair to everyone. I have passed your message to the duty manager, and your "
+                    + "plan stays as it is.";
+
     /** Plain code's sentence when the Seat desk's outcome differed from the action the model chose. */
     public static String outcomeSentence(String action, Applied applied) {
         if (applied.flagged()) {
-            return "I've flagged your message for the duty manager; your plan is unchanged.";
+            return FLAGGED_SENTENCE;
         }
         if ("release_seat".equals(action)) {
-            return "You don't have a held seat to release; your plan is unchanged.";
+            return "You don't have a held seat to release, so nothing in your plan has changed.";
         }
-        return "Your plan is unchanged.";
+        return "Nothing in your plan has changed.";
     }
 
     private Applied release(Passenger passenger, Plan current, LocalDateTime nextUpdateAt) {

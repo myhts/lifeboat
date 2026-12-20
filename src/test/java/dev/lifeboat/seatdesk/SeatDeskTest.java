@@ -200,7 +200,7 @@ class SeatDeskTest {
         assertThat(invented.flagged()).isTrue();
         assertThat(invented.asAsked()).isFalse();
         assertThat(SeatDesk.outcomeSentence(CaseworkerAction.REBOOK_TO_FLIGHT, invented))
-                .isEqualTo("I've flagged your message for the duty manager; your plan is unchanged.");
+                .isEqualTo(SeatDesk.FLAGGED_SENTENCE);
         SeatDesk.Applied keep = desk.apply(p1, CaseworkerAction.KEEP_PLAN,
                 java.util.Map.of(), facts(Duration.ofHours(4)), START);
         assertThat(keep.asAsked()).isTrue();
