@@ -120,7 +120,7 @@ class PlaceTest {
         SeatDesk.Applied applied = desk.apply(CLAIMANT, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(applied.flagged()).isFalse();
-        assertThat(applied.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
+        assertThat(applied.plan().action()).isEqualTo(Plan.Action.TRAVEL_LATER);
         assertThat(applied.plan().seat()).isNull();
         assertThat(desk.seatBook().seatOf("P1")).isEmpty();
         assertThat(desk.seatBook().isHeld(before.seat().id())).isFalse();

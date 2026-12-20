@@ -6,10 +6,12 @@ import dev.lifeboat.caseworker.CaseworkerStep;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.investigator.InvestigatorStep;
 import dev.lifeboat.replay.ReplayUpdate;
+import dev.lifeboat.scoreboard.Simulator;
 import dev.lifeboat.seatdesk.Message;
 import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.Seat;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,8 +65,8 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
         return Map.of("passengerId", passenger.id(), "seatId", seat.id());
     }
 
-    /** The plan card drawn by code: the action, the seat (or null) and the next update time (or null). */
-    public static Map<String, Object> planUpdated(Plan plan) {
+    /** The plan card drawn by code: the action, the seat (or null), the next update time and what is owed. */
+    public static Map<String, Object> planUpdated(Plan plan, int owed) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("passengerId", plan.passengerId());
         data.put("action", plan.action().name());
@@ -75,6 +77,48 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
                 "destination", plan.seat().destination(),
                 "departure", plan.seat().departure().toString()));
         data.put("nextUpdateAt", plan.nextUpdateAt() == null ? null : plan.nextUpdateAt().toString());
+        data.put("owed", owed);
+        return Collections.unmodifiableMap(data);
+    }
+
+    public static Map<String, Object> scoreboardNumbers(Simulator.Numbers with, Simulator.Numbers without) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("with", numbersMap(with));
+        data.put("without", numbersMap(without));
+        return Collections.unmodifiableMap(data);
+    }
+
+    private static Map<String, Object> numbersMap(Simulator.Numbers numbers) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("travelledForNothing", numbers.travelledForNothing());
+        data.put("toldMinutes", numbers.toldMinutes());
+        data.put("seatsFound", numbers.seatsFound());
+        data.put("affectedTotal", numbers.affectedTotal());
+        return Collections.unmodifiableMap(data);
+    }
+
+    /** The flight blocks of the dot grids: flight number, start index and count. */
+    public static List<Map<String, Object>> stateGroups(List<Simulator.Group> groups) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Simulator.Group group : groups) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("flightNumber", group.flightNumber());
+            entry.put("start", group.start());
+            entry.put("count", group.count());
+            list.add(Collections.unmodifiableMap(entry));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    /** Only the changed passengers' small state codes travel on the stream, with both numbers and the groups. */
+    public static Map<String, Object> passengerStates(List<int[]> withChanges, List<int[]> withoutChanges,
+                                                      Map<String, Object> numbers,
+                                                      List<Map<String, Object>> groups) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("with", withChanges);
+        data.put("without", withoutChanges);
+        data.put("numbers", numbers);
+        data.put("groups", groups);
         return Collections.unmodifiableMap(data);
     }
 

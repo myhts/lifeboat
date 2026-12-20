@@ -50,8 +50,38 @@
 
     <section class="panel scoreboard">
       <h2>Scoreboard</h2>
-      <p class="muted">With Lifeboat and without, one dot per passenger.</p>
-      <div class="placeholder" id="scoreboard-placeholder"></div>
+      <div class="score-numbers">
+        <div class="score-metric">
+          <div class="score-label">Travelled to the airport for nothing</div>
+          <div class="score-row"><span>With Lifeboat</span><strong id="travelled-with">—</strong></div>
+          <div class="score-row"><span>Without</span><strong id="travelled-without">—</strong></div>
+        </div>
+        <div class="score-metric">
+          <div class="score-label">Time until every affected passenger was told what to do</div>
+          <div class="score-row"><span>With Lifeboat</span><strong id="told-with">—</strong></div>
+          <div class="score-row"><span>Without</span><strong id="told-without">—</strong></div>
+        </div>
+      </div>
+      <p id="seats-line" class="score-seats">Seats found the same day: —. Lifeboat cannot make seats.</p>
+      <p class="score-assumptions muted">Invented airline, simulated passengers. Passengers follow the message they
+        get and leave home two hours before their flight. Without Lifeboat, the public notice goes out 3 hours in
+        and rebooking starts when the systems return.</p>
+      <div class="score-legend" aria-label="Colours">
+        <span class="legend-item"><i class="dot s0"></i>At home</span>
+        <span class="legend-item"><i class="dot s1"></i>On the way</span>
+        <span class="legend-item"><i class="dot s2"></i>At the airport for nothing</span>
+        <span class="legend-item"><i class="dot s3"></i>Rebooked</span>
+      </div>
+      <div class="score-grids">
+        <div class="score-grid-block">
+          <div class="grid-label">With Lifeboat</div>
+          <div id="grid-with" class="dot-groups" aria-label="With Lifeboat, one dot per affected passenger"></div>
+        </div>
+        <div class="score-grid-block">
+          <div class="grid-label">Without Lifeboat</div>
+          <div id="grid-without" class="dot-groups" aria-label="Without Lifeboat, one dot per affected passenger"></div>
+        </div>
+      </div>
     </section>
   </main>
 

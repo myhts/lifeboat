@@ -30,12 +30,18 @@ public final class SnapshotState {
     private Demo demo;
     private DisruptionFacts lastFacts;
     private Plan demoPlan;
+    private int demoOwed;
+    private List<Integer> stateCodes = List.of();
+    private List<Integer> baselineStateCodes = List.of();
+    private List<Map<String, Object>> stateGroups = List.of();
+    private Map<String, Object> scoreboard = Map.of();
 
     /** Forgets everything for a fresh run. */
     synchronized void reset() {
         demo = null;
         lastFacts = null;
         demoPlan = null;
+        demoOwed = 0;
         chat.clear();
     }
 
@@ -55,8 +61,17 @@ public final class SnapshotState {
         this.demo = demo;
     }
 
-    synchronized void setPlan(Plan plan) {
+    synchronized void setPlan(Plan plan, int owed) {
         demoPlan = plan;
+        demoOwed = owed;
+    }
+
+    synchronized void setScoreboard(List<Integer> with, List<Integer> without,
+                                    List<Map<String, Object>> groups, Map<String, Object> numbers) {
+        stateCodes = List.copyOf(with);
+        baselineStateCodes = List.copyOf(without);
+        stateGroups = List.copyOf(groups);
+        scoreboard = numbers;
     }
 
     synchronized void addChat(String role, String text, LocalDateTime at, boolean flagged) {
@@ -68,10 +83,11 @@ public final class SnapshotState {
         chat.add(Collections.unmodifiableMap(entry));
     }
 
-    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, state codes. */
-    synchronized Map<String, Object> snapshot(ReplayClock clock, Caps caps) {
+    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, states. */
+    synchronized Map<String, Object> snapshot(ReplayClock clock, Caps caps, boolean running) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("at", ISO.format(clock.now()));
+        data.put("running", running);
         DisruptionFacts facts = lastFacts;
         data.put("facts", facts == null ? null : DomainEvent.factsUpdated(facts));
         Demo current = demo;
@@ -79,8 +95,11 @@ public final class SnapshotState {
                 : Map.of("id", current.id(), "name", current.name(), "flightNumber", current.flightNumber()));
         data.put("chat", List.copyOf(chat));
         Plan plan = demoPlan;
-        data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan));
-        data.put("stateCodes", List.of());
+        data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan, demoOwed));
+        data.put("stateCodes", stateCodes);
+        data.put("baselineStateCodes", baselineStateCodes);
+        data.put("stateGroups", stateGroups);
+        data.put("scoreboard", scoreboard);
         Caps.Reached reached = caps.reached();
         data.put("capReached", reached != null);
         data.put("dailyCap", reached == null ? 0 : reached.limit());

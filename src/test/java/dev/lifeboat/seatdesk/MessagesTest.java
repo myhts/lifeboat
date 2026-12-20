@@ -57,7 +57,7 @@ class MessagesTest {
     }
 
     @Test
-    void hasAComeWaitAtHomeAndCancelledTemplate() {
+    void hasAComeWaitAtHomeCancelledAndTravelLaterTemplate() {
         Messages messages = new Messages();
 
         String come = messages.issue(PASSENGER,
@@ -66,10 +66,15 @@ class MessagesTest {
                 new Plan("P1", Plan.Action.WAIT_AT_HOME, null, NEXT), FACTS, NOW).orElseThrow().text();
         String cancelled = messages.issue(PASSENGER,
                 new Plan("P1", Plan.Action.CANCELLED, null, NEXT), FACTS, NOW).orElseThrow().text();
+        String later = messages.issue(PASSENGER,
+                new Plan("P1", Plan.Action.TRAVEL_LATER, null, NEXT), FACTS, NOW).orElseThrow().text();
 
         assertThat(come).contains("come to the airport");
         assertThat(wait).contains("wait at home");
         assertThat(cancelled).contains("cancelled");
         assertThat(cancelled).contains("Next update at 09:10");
+        assertThat(later).contains("You chose to travel later; your seat is released and we will send a new plan");
+        assertThat(later).doesNotContain("could not find another seat");
+        assertThat(messages.lastMessageOf("P1")).map(Message::text).contains(later);
     }
 }

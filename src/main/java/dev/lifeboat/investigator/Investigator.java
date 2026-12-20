@@ -37,11 +37,12 @@ public final class Investigator {
             the backup and other airlines, then answer with JSON only: {"groundedFlights":["ZZ101"],\
             "expectedLengthMinutes":360,"lengthConfidence":"UNKNOWN|LOW|MEDIUM|HIGH","otherAirlinesHit":false,\
             "ownSystemsWorking":false,"airlineAtFault":false}. \
-            groundedFlights must list every flight number the update says is grounded, copied exactly; \
-            leave it empty only if the update names none. Use the expected length and confidence stated in the \
-            update (UNKNOWN if it gives none). airlineAtFault is true only when the airline's own failure caused \
-            the disruption; an outage at a supplier such as a cloud provider is not the airline's fault. \
-            Use at most five steps.""";
+            Facts so far are the facts you already found. Keep each fact from facts so far unless this update or a \
+            probe result gives a reason to change it. groundedFlights must list every flight number the update \
+            says is grounded, copied exactly; leave it empty only if the update names none. Use the expected \
+            length and confidence stated in the update (UNKNOWN if it gives none). airlineAtFault is true only \
+            when the airline's own failure caused the disruption; an outage at a supplier such as a cloud \
+            provider is not the airline's fault. Use at most five steps.""";
 
     private final Guard guard;
     private final ModelClient model;

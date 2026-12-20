@@ -232,11 +232,29 @@ class RecordedModeTest {
         assertThat(tomorrow.name()).isEqualTo(CaseworkerAction.RELEASE_SEAT);
         assertThat(tomorrow.sentence()).isNotBlank();
         assertThat(released.flagged()).isFalse();
-        assertThat(released.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
+        assertThat(released.plan().action()).isEqualTo(Plan.Action.TRAVEL_LATER);
         assertThat(seatDesk.seatBook().isHeld("NW-MAD-2")).isFalse();
         assertThat(steps).extracting(CaseworkerStep::model).containsOnly("recorded");
         assertThat(steps).extracting(CaseworkerStep::tool)
                 .containsExactly("rebook_to_flight", "flag_for_help", "release_seat");
+    }
+
+    @Test
+    void recordedAnswersFiveFactsMatchTheReplayFilesAnswerKey() {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        Map<String, AssistantTurn> answers = RecordedModelClient.readClasspath("/recorded/answers.json");
+        int checked = 0;
+        for (ReplayUpdate update : script.updates()) {
+            AssistantTurn answer = answers.get(update.id() + "/step-2");
+            if (answer == null) {
+                continue;
+            }
+            checked++;
+            assertThat(DisruptionFacts.fromJson(Json.MAPPER.readTree(answer.content())))
+                    .as("recorded facts for " + update.id())
+                    .isEqualTo(update.facts());
+        }
+        assertThat(checked).isEqualTo(8);
     }
 
     @Test

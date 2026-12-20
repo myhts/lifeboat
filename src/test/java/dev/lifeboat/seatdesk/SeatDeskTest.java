@@ -131,31 +131,82 @@ class SeatDeskTest {
     }
 
     @Test
-    void releaseFreesTheSeatAndFollowsTheRulebookLine() {
+    void releaseFreesTheSeatAndGivesThePassengerTheirOwnTravelLaterPlan() {
         Flight grounded = new Flight("ZZ1", "MAN", "DUB",
                 LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
         Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
         SeatDesk desk = new SeatDesk(new Airline(List.of(grounded), List.of(p1)), RULEBOOK);
         Plan plan = desk.planFor(p1, facts(Duration.ofHours(4)), START);
 
-        SeatDesk.Applied waitAtHome = desk.apply(p1,
+        SeatDesk.Applied travelLater = desk.apply(p1,
                 CaseworkerAction.RELEASE_SEAT, java.util.Map.of(),
                 facts(Duration.ofHours(4)), START.plusMinutes(10));
 
-        assertThat(waitAtHome.flagged()).isFalse();
-        assertThat(waitAtHome.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
-        assertThat(waitAtHome.plan().seat()).isNull();
-        assertThat(waitAtHome.released()).isEqualTo(plan.seat());
-        assertThat(waitAtHome.held()).isNull();
+        assertThat(travelLater.flagged()).isFalse();
+        assertThat(travelLater.asAsked()).isTrue();
+        assertThat(travelLater.plan().action()).isEqualTo(Plan.Action.TRAVEL_LATER);
+        assertThat(travelLater.plan().seat()).isNull();
+        assertThat(travelLater.released()).isEqualTo(plan.seat());
+        assertThat(travelLater.held()).isNull();
         assertThat(desk.seatBook().isHeld(plan.seat().id())).isFalse();
         assertThat(desk.seatBook().seatOf("P1")).isEmpty();
 
-        Plan again = desk.planFor(p1, facts(Duration.ofHours(4)), START);
-        assertThat(again.seat()).isNotNull();
-        SeatDesk.Applied cancelled = desk.apply(p1,
+        Plan again = desk.planFor(p1, facts(Duration.ofHours(6)), START);
+        assertThat(again.action()).isEqualTo(Plan.Action.TRAVEL_LATER);
+        assertThat(again.seat()).isNull();
+
+        SeatDesk.Applied noSeat = desk.apply(p1,
                 CaseworkerAction.RELEASE_SEAT, java.util.Map.of(),
-                facts(Duration.ofHours(6)), START.plusMinutes(10));
-        assertThat(cancelled.plan().action()).isEqualTo(Plan.Action.CANCELLED);
+                facts(Duration.ofHours(6)), START.plusMinutes(20));
+        assertThat(noSeat.asAsked()).isFalse();
+        assertThat(noSeat.flagged()).isFalse();
+        assertThat(SeatDesk.outcomeSentence(CaseworkerAction.RELEASE_SEAT, noSeat))
+                .contains("don't have a held seat");
+    }
+
+    @Test
+    void owedComesFromTheRulebookOnlyForGroundedFlights() {
+        Flight grounded = new Flight("ZZ1", "MAN", "DUB",
+                LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
+        Flight flying = new Flight("ZZ2", "MAN", "EDI",
+                LocalDateTime.of(2027, 3, 1, 18, 0), LocalDateTime.of(2027, 3, 1, 19, 0), 10, true);
+        Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
+        Passenger p2 = new Passenger("P2", "Ben", "+44 7700 900002", "ZZ2", false, false, false, false);
+        DisruptionFacts atFault = new DisruptionFacts(Set.of("ZZ1"), Duration.ofHours(6),
+                DisruptionFacts.Confidence.HIGH, false, false, true);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(grounded, flying), List.of(p1, p2)),
+                new Rulebook(Duration.ofHours(6), 220, 40));
+
+        desk.planGrounded(atFault, START);
+
+        assertThat(desk.owed(p1, atFault)).isEqualTo(220);
+        assertThat(desk.owedOf("P1")).contains(220);
+        assertThat(desk.owed(p2, atFault)).isZero();
+        assertThat(desk.owed(p1, facts(Duration.ofHours(6)))).isEqualTo(40);
+        assertThat(desk.planOf("P2")).isEmpty();
+    }
+
+    @Test
+    void aRefusedRebookIsNotAppliedAsAskedAndGetsAPlainCodeSentence() {
+        Flight grounded = new Flight("ZZ1", "MAN", "DUB",
+                LocalDateTime.of(2027, 3, 1, 13, 0), LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
+        Passenger p1 = new Passenger("P1", "Asha", "+44 7700 900001", "ZZ1", true, false, false, false);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(grounded), List.of(p1)), RULEBOOK);
+        desk.planFor(p1, facts(Duration.ofHours(4)), START);
+
+        SeatDesk.Applied invented = desk.apply(p1, CaseworkerAction.REBOOK_TO_FLIGHT,
+                java.util.Map.of("seatId", "NW-DUB-9"), facts(Duration.ofHours(4)), START);
+
+        assertThat(invented.flagged()).isTrue();
+        assertThat(invented.asAsked()).isFalse();
+        assertThat(SeatDesk.outcomeSentence(CaseworkerAction.REBOOK_TO_FLIGHT, invented))
+                .isEqualTo("I've flagged your message for the duty manager; your plan is unchanged.");
+        SeatDesk.Applied keep = desk.apply(p1, CaseworkerAction.KEEP_PLAN,
+                java.util.Map.of(), facts(Duration.ofHours(4)), START);
+        assertThat(keep.asAsked()).isTrue();
+        SeatDesk.Applied flag = desk.apply(p1, CaseworkerAction.FLAG_FOR_HELP,
+                java.util.Map.of(), facts(Duration.ofHours(4)), START);
+        assertThat(flag.asAsked()).isTrue();
     }
 
     @Test
@@ -201,9 +252,11 @@ class SeatDeskTest {
 
     @Test
     void theWaitAtHomeLineComesFromTheRulebook() {
-        assertThat(lastPassengerPlan(new Rulebook(Duration.ofHours(6)), Duration.ofHours(7)).action())
+        Rulebook six = new Rulebook(Duration.ofHours(6), 220, 0);
+        Rulebook eight = new Rulebook(Duration.ofHours(8), 220, 0);
+        assertThat(lastPassengerPlan(six, Duration.ofHours(7)).action())
                 .isEqualTo(Plan.Action.CANCELLED);
-        assertThat(lastPassengerPlan(new Rulebook(Duration.ofHours(8)), Duration.ofHours(7)).action())
+        assertThat(lastPassengerPlan(eight, Duration.ofHours(7)).action())
                 .isEqualTo(Plan.Action.WAIT_AT_HOME);
     }
 

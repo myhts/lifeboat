@@ -39,12 +39,14 @@ part is built. Online: https://lifeboat.fly.dev
    Watching:           OPERATIONS SCREEN and SCOREBOARD
 ```
 
-## The three agents
+## The agents
+
+The Investigator and the Caseworker are built. The Strategist and the duty manager are designed, not built.
 
 | Agent | Its job | Why a rule can't do it |
 |---|---|---|
 | **Investigator** | Reads the notices, checks the booking system, the backup and other airlines, and decides what to check next from what it found. It ends with the five facts and how sure it is. | Notices are free text and every cause is different. |
-| **Strategist** | Tries a few plans in the simulator for a short, a medium and a long disruption, and puts forward the one that holds up in all three. | Nobody knows how long the disruption will last. |
+| **Strategist** (designed, not built) | Tries a few plans in the simulator for a short, a medium and a long disruption, and puts forward the one that holds up in all three. | Nobody knows how long the disruption will last. |
 | **Caseworker** | Tells each passenger what to do, reads their reply in their own words, looks up their options and changes their plan. | "I'm travelling with my mother in a wheelchair" fits no form. |
 
 ## Everything else
@@ -57,7 +59,7 @@ part is built. Online: https://lifeboat.fly.dev
 | **Seat desk** | plain code | Gives out seats by need, one each, and works out what each passenger is owed. |
 | **Rulebook** | a file | The compensation amounts. They are sample values, not real law. |
 | **Guard** | plain code | Allows only listed actions, sets a time limit, and falls back to plain rules if a model fails. |
-| **Duty manager** | a person | Clicks to approve a cancellation or the restart order. |
+| **Duty manager** | a person | Designed, not built: would click to approve a cancellation or the restart order. |
 | **Screens** | plain code | Show each agent's working, one passenger's phone, and the scoreboard. |
 
 Seats and money stay in plain code on purpose, so an agent can never get a number wrong.

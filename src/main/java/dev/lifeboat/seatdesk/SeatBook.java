@@ -37,6 +37,17 @@ public final class SeatBook {
         return Optional.ofNullable(seatByPassenger.get(passengerId));
     }
 
+    /** Who holds this seat, if anyone. */
+    public Optional<String> holderOf(String seatId) {
+        if (!heldBySeat.containsKey(seatId)) {
+            return Optional.empty();
+        }
+        return seatByPassenger.entrySet().stream()
+                .filter(entry -> entry.getValue().id().equals(seatId))
+                .map(java.util.Map.Entry::getKey)
+                .findFirst();
+    }
+
     public int heldOnFlight(String flightNumber) {
         return (int) heldBySeat.values().stream()
                 .filter(seat -> seat.flightNumber().equals(flightNumber))

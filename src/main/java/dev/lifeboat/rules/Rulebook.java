@@ -10,12 +10,15 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/** Sample rules, editable without code; not real law. */
-public record Rulebook(Duration waitAtHomeBelow) {
+/** Sample rules, editable without code; not real law. Amounts are in pounds and are invented. */
+public record Rulebook(Duration waitAtHomeBelow, int owedWhenAirlineAtFault, int owedWhenNotAtFault) {
 
     public Rulebook {
         if (waitAtHomeBelow == null || waitAtHomeBelow.isNegative()) {
             throw new IllegalArgumentException("waitAtHomeBelow must not be negative");
+        }
+        if (owedWhenAirlineAtFault < 0 || owedWhenNotAtFault < 0) {
+            throw new IllegalArgumentException("owed amounts must not be negative");
         }
     }
 
@@ -39,6 +42,18 @@ public record Rulebook(Duration waitAtHomeBelow) {
         if (!(hours instanceof Number number) || number.doubleValue() < 0) {
             throw new IllegalArgumentException("rulebook.waitAtHomeBelowHours must be a non-negative number");
         }
-        return new Rulebook(Duration.ofMinutes(Math.round(number.doubleValue() * 60)));
+        return new Rulebook(
+                Duration.ofMinutes(Math.round(number.doubleValue() * 60)),
+                owed(map, "owedWhenAirlineAtFault"),
+                owed(map, "owedWhenNotAtFault"));
+    }
+
+    private static int owed(Map<?, ?> map, String key) {
+        Object value = map.get(key);
+        if (!(value instanceof Number number) || number.doubleValue() < 0
+                || number.doubleValue() != Math.rint(number.doubleValue())) {
+            throw new IllegalArgumentException("rulebook." + key + " must be a non-negative whole number");
+        }
+        return number.intValue();
     }
 }
