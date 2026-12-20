@@ -45,7 +45,7 @@ written to one event log that the screens and the scoreboard read.
 | Rulebook | A YAML file of compensation amounts | Sample values, editable without code |
 | Guard | Fixed action list, 10 s timeout, rules fallback, approval gate, visitor cap | Keeps every agent inside limits a judge can see |
 | Duty manager | A person who clicks to approve a cancellation or restart order; after 10 s with no click the demo timer gives it, and the screen says so | Some decisions need a human, and a 90 s replay cannot wait for one |
-| Event log | Append-only list of what happened, with scenario time | Feeds the screens, the scoreboard and every agent's working |
+| Event log | List of what happened in the current run, appended in order, with scenario time; a fresh run starts a new log | Feeds the screens, the scoreboard and every agent's working |
 | Screens | Operations, one passenger's phone, scoreboard, kept live by SSE | What a judge sees |
 
 ## Who may change what
@@ -57,7 +57,7 @@ written to one event log that the screens and the scoreboard read.
 | `ChosenPlan` | Conductor, after the duty manager's click | Seat desk, Simulator, screens |
 | `SeatBook` (plans, held seats, owed, messages) | Seat desk | Caseworker, screens, scoreboard |
 | Replay cursor and `ReplayClock` | Replay | Everyone that asks the time |
-| Event log | Conductor (append only) | Screens, scoreboard, Simulator |
+| Event log | Conductor (append only within a run) | Screens, scoreboard, Simulator |
 
 ## The model
 

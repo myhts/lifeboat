@@ -17,25 +17,39 @@ public final class EventLog {
     private final List<Consumer<DomainEvent>> listeners = new CopyOnWriteArrayList<>();
     private long seq;
 
+    /** Appends an event and hands it to every listener, in order. Listeners must be quick and not throw. */
     public DomainEvent append(LocalDateTime at, String type, Map<String, Object> data) {
-        DomainEvent event;
-        List<Consumer<DomainEvent>> snapshot;
         synchronized (lock) {
-            event = new DomainEvent(++seq, at, type,
+            DomainEvent event = new DomainEvent(++seq, at, type,
                     Collections.unmodifiableMap(new LinkedHashMap<>(data)));
             events.add(event);
-            snapshot = List.copyOf(listeners);
+            for (Consumer<DomainEvent> listener : listeners) {
+                listener.accept(event);
+            }
+            return event;
         }
-        for (Consumer<DomainEvent> listener : snapshot) {
-            listener.accept(event);
-        }
-        return event;
     }
 
-    /** Follows new events; close the returned subscription when the stream ends. */
+    /**
+     * Follows the log: first every event already in it, then each new one, in order. Close the returned
+     * subscription when the stream ends.
+     */
     public AutoCloseable subscribe(Consumer<DomainEvent> listener) {
-        listeners.add(listener);
+        synchronized (lock) {
+            for (DomainEvent event : events) {
+                listener.accept(event);
+            }
+            listeners.add(listener);
+        }
         return () -> listeners.remove(listener);
+    }
+
+    /** Empties the log for a fresh run; existing subscribers stay subscribed and get what comes next. */
+    public void reset() {
+        synchronized (lock) {
+            events.clear();
+            seq = 0;
+        }
     }
 
     /** How many listeners are following the log; tests wait on this before sending events. */

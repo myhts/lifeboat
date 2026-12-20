@@ -1,80 +1,25 @@
-// Top bar (clock, timeline, Start replay, status), the SSE connection and event dispatch.
-import { addOps } from './agents.js';
-import { addMessage, initPhone, setDemo } from './phone.js';
-import { initScoreboard } from './scoreboard.js';
+// The SSE connection and event dispatch to the panels.
+import { addOps, resetOps } from './agents.js';
+import { addMessage, initPhone, resetPhone, setDemo } from './phone.js';
+import { initScoreboard, resetScoreboard } from './scoreboard.js';
 import { initFlights } from './flights.js';
+import { advanceClock, addTimelineMark, resetTimeline } from './timeline.js';
+import { initStart, setRunning } from './start.js';
 
 function time(isoDateTime) {
   return isoDateTime ? isoDateTime.slice(11, 16) : '';
 }
 
-const statusEl = document.getElementById('status');
-const startButton = document.getElementById('start');
-startButton.addEventListener('click', () => {
-  startButton.disabled = true;
-  fetch('/api/replay', { method: 'POST' })
-    .then(response => {
-      if (response.status === 409) {
-        statusEl.textContent = 'This replay has already been played.';
-      } else if (!response.ok) {
-        statusEl.textContent = 'Could not start the replay: ' + response.status;
-      } else {
-        statusEl.textContent = 'Replay playing...';
-      }
-    })
-    .catch(error => {
-      statusEl.textContent = 'Could not start the replay: ' + error.message;
-    });
-});
-
-// Scenario clock and timeline: marks for replay updates, a cursor at the current scenario time.
-const TIMELINE_SPAN_MS = 12 * 60 * 60 * 1000;
-const clockEl = document.getElementById('clock');
-const timelineMarksEl = document.getElementById('timeline-marks');
-const timelineCursorEl = document.getElementById('timeline-cursor');
-let timelineStart = null;
-let timelineLatest = null;
-const timelineMarks = [];
-
-function markTime(iso) {
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : ms;
-}
-
-function positionOf(ms) {
-  if (timelineStart === null || ms === null) return 0;
-  const span = Math.max(timelineLatest - timelineStart, TIMELINE_SPAN_MS);
-  return Math.min(100, Math.max(0, ((ms - timelineStart) / span) * 100));
-}
-
-function renderTimeline() {
-  for (const mark of timelineMarks) {
-    mark.el.style.left = positionOf(mark.ms) + '%';
-  }
-  timelineCursorEl.style.left = positionOf(timelineLatest) + '%';
-}
-
-function advanceClock(iso) {
-  const ms = markTime(iso);
-  if (ms === null) return;
-  if (timelineStart === null) timelineStart = ms;
-  if (timelineLatest === null || ms > timelineLatest) timelineLatest = ms;
-  clockEl.textContent = time(iso);
-  renderTimeline();
-}
-
-function addTimelineMark(iso, label) {
-  const el = document.createElement('div');
-  el.className = 'timeline-mark';
-  el.title = label;
-  timelineMarksEl.appendChild(el);
-  timelineMarks.push({ ms: markTime(iso), el });
-  renderTimeline();
-}
-
 function handleEvent(event) {
   const data = event.data || {};
   const stamp = time(event.at);
+  if (event.type === 'run.started') {
+    resetTimeline();
+    resetOps();
+    resetPhone();
+    resetScoreboard();
+    setRunning(true);
+  }
   advanceClock(event.at);
   switch (event.type) {
     case 'replay.update':
@@ -111,12 +56,13 @@ function handleEvent(event) {
       addMessage(data.passengerId, data.text, stamp);
       break;
     case 'replay.finished':
-      statusEl.textContent = 'Replay finished.';
+      setRunning(false);
       addOps(stamp, 'Replay finished', '', null);
       break;
   }
 }
 
+initStart();
 initPhone();
 initScoreboard();
 initFlights();

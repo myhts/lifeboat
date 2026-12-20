@@ -53,7 +53,7 @@ public final class Conductor {
     private final ReplayScript script;
     private final DemoSelector demoSelector;
     private final double speed;
-    private final AtomicBoolean started = new AtomicBoolean();
+    private final AtomicBoolean running = new AtomicBoolean();
     private final Set<String> loggedSeats = new HashSet<>();
 
     private boolean takeover;
@@ -76,10 +76,21 @@ public final class Conductor {
         this.speed = speed;
     }
 
-    /** Starts replay 1; false when it has already been played. */
+    /** Starts a fresh run of replay 1; false when a run is already playing. */
     public boolean startReplay() {
-        if (!started.compareAndSet(false, true)) {
+        if (!running.compareAndSet(false, true)) {
             return false;
+        }
+        submit("replay.start", this::beginRun);
+        return true;
+    }
+
+    private void beginRun() {
+        try {
+            resetState();
+        } catch (RuntimeException e) {
+            running.set(false);
+            throw e;
         }
         Thread thread = new Thread(() -> {
             try {
@@ -92,7 +103,22 @@ public final class Conductor {
         }, "replay");
         thread.setDaemon(true);
         thread.start();
-        return true;
+    }
+
+    /** A fresh run: new clock, new log, and every part's state back to its start. */
+    private void resetState() {
+        clock.reset();
+        log.reset();
+        bookingSystem.reset();
+        alarm.reset();
+        investigator.reset();
+        seatDesk.reset();
+        messages.reset();
+        takeover = false;
+        lastUpdate = null;
+        demo = null;
+        loggedSeats.clear();
+        log.append(clock.now(), "run.started", Map.of());
     }
 
     public Optional<Demo> demo() {
@@ -181,6 +207,9 @@ public final class Conductor {
     }
 
     private void finish() {
+        // Clear the flag before listeners see "finished", so a Play click right then is accepted; its
+        // beginRun queues behind this task on the one thread.
+        running.set(false);
         log.append(clock.now(), "replay.finished", Map.of());
     }
 }

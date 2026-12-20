@@ -30,6 +30,11 @@ public final class Messages {
 
     private final Map<String, Issued> lastByPassenger = new HashMap<>();
 
+    /** Forgets the last message sent to each passenger for a fresh run. */
+    public void reset() {
+        lastByPassenger.clear();
+    }
+
     /** Issues a new message only when the passenger's plan or a fact they can see changes. */
     public Optional<Message> issue(Passenger passenger, Plan plan, DisruptionFacts facts, LocalDateTime now) {
         VisibleFacts visibleFacts = VisibleFacts.of(facts);

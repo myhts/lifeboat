@@ -6,6 +6,7 @@ import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.investigator.AssistantTurn;
 import dev.lifeboat.investigator.ModelClient;
 import dev.lifeboat.investigator.ToolCall;
+import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayUpdate;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,6 +14,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -60,6 +62,9 @@ class SseEndpointTest {
     @Autowired
     private EventLog eventLog;
 
+    @Autowired
+    private ReplayClock replayClock;
+
     private static ReplayUpdate update(String id, boolean healthy) {
         return new ReplayUpdate(id, Duration.ZERO, "Booking systems are down.", healthy,
                 "The backup carries a third of requests.", "Other airlines are flying.",
@@ -96,5 +101,30 @@ class SseEndpointTest {
 
         assertThat(line).contains("message.issued");
         assertThat(line).contains("come to the airport");
+    }
+
+    @Test
+    void aPageThatConnectsMidRunFirstGetsTheLogSoFar() throws Exception {
+        eventLog.append(replayClock.now(), "replay.update",
+                Map.of("id", "u-mid-run", "text", "Already logged before the page connected."));
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/events"))
+                .header("Accept", "text/event-stream")
+                .build();
+        ExecutorService reader = Executors.newSingleThreadExecutor();
+        Future<String> found = reader.submit(() -> {
+            HttpResponse<Stream<String>> response = client.sendAsync(request, HttpResponse.BodyHandlers.ofLines())
+                    .get(2, TimeUnit.SECONDS);
+            try (Stream<String> lines = response.body()) {
+                return lines.filter(line -> line.contains("u-mid-run"))
+                        .findFirst().orElse("");
+            }
+        });
+
+        String line = found.get(5, TimeUnit.SECONDS);
+        reader.shutdownNow();
+
+        assertThat(line).contains("replay.update");
+        assertThat(line).contains("Already logged before the page connected.");
     }
 }

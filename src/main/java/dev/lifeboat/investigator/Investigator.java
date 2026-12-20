@@ -48,6 +48,11 @@ public final class Investigator {
         return current;
     }
 
+    /** Forgets the facts from a previous run. */
+    public void reset() {
+        current = DisruptionFacts.none();
+    }
+
     public DisruptionFacts investigate(ReplayUpdate update, DisruptionFacts factsSoFar,
                                        Consumer<InvestigatorStep> onStep) {
         List<ChatMessage> messages = new ArrayList<>();
@@ -73,8 +78,8 @@ public final class Investigator {
             }
             Optional<DisruptionFacts> facts = FactsParser.parse(turn.content());
             if (facts.isPresent()) {
-                onStep.accept(new InvestigatorStep(step, model.modelName(), "answer", "", turn.content(),
-                        turn.content()));
+                onStep.accept(new InvestigatorStep(step, model.modelName(), "answer", "",
+                        FactsSentence.of(facts.get()), turn.content()));
                 current = facts.get();
                 return current;
             }

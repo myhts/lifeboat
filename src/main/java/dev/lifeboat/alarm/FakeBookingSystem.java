@@ -9,6 +9,11 @@ public final class FakeBookingSystem implements BookingSystem {
         this.healthy = healthy;
     }
 
+    /** Healthy again for a fresh run. */
+    public void reset() {
+        healthy = true;
+    }
+
     @Override
     public void check() {
         if (!healthy) {

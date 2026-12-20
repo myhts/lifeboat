@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.lifeboat.airline.Airline;
 import dev.lifeboat.airline.AirlineGenerator;
 import dev.lifeboat.alarm.FakeBookingSystem;
+import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.investigator.Guard;
 import dev.lifeboat.investigator.Investigator;
 import dev.lifeboat.investigator.RecordedModelClient;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayScript;
+import dev.lifeboat.replay.ReplayUpdate;
 import dev.lifeboat.rules.Rulebook;
 import dev.lifeboat.seatdesk.Messages;
 import dev.lifeboat.seatdesk.SeatDesk;
@@ -18,13 +20,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class RecordedReplayTest {
 
-    @Test
-    void recordedReplayIssuesOneMessageForTheDemoPassengerAtU02() throws Exception {
-        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+    private static Conductor conductor(ReplayScript script, EventLog log, double speed) {
         ReplayClock clock = new ReplayClock(script.start());
         Airline airline = AirlineGenerator.generate(1L);
         FakeBookingSystem bookingSystem = new FakeBookingSystem();
@@ -33,9 +34,23 @@ class RecordedReplayTest {
                 new RecordedModelClient(RecordedModelClient.readClasspath("/recorded/answers.json")),
                 bookingSystem);
         SeatDesk seatDesk = new SeatDesk(airline, Rulebook.load("/rules/rulebook.yaml"));
+        return new Conductor(log, clock, airline, investigator, seatDesk, new Messages(),
+                bookingSystem, script, speed);
+    }
+
+    private static void awaitFinished(AtomicInteger finished, int count) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (finished.get() < count && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertThat(finished.get()).isEqualTo(count);
+    }
+
+    @Test
+    void recordedReplayIssuesOneMessageForTheDemoPassengerAtU02() throws Exception {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
         EventLog log = new EventLog();
-        Conductor conductor = new Conductor(log, clock, airline, investigator, seatDesk, new Messages(),
-                bookingSystem, script, 100_000);
+        Conductor conductor = conductor(script, log, 100_000);
 
         List<DomainEvent> events = new ArrayList<>();
         CountDownLatch finished = new CountDownLatch(1);
@@ -58,5 +73,60 @@ class RecordedReplayTest {
         assertThat(messages).hasSize(1);
         assertThat(messages.getFirst().at()).isEqualTo(script.start().plusSeconds(600));
         assertThat(messages.getFirst().data().get("text").toString()).contains("come to the airport");
+    }
+
+    @Test
+    void replayCanBePlayedAgainAndStartsFresh() throws Exception {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        EventLog log = new EventLog();
+        Conductor conductor = conductor(script, log, 100_000);
+
+        List<DomainEvent> events = new ArrayList<>();
+        AtomicInteger finished = new AtomicInteger();
+        log.subscribe(event -> {
+            synchronized (events) {
+                events.add(event);
+            }
+            if (event.type().equals("replay.finished")) {
+                finished.incrementAndGet();
+            }
+        });
+
+        assertThat(conductor.startReplay()).isTrue();
+        awaitFinished(finished, 1);
+        assertThat(conductor.startReplay()).isTrue();
+        awaitFinished(finished, 2);
+
+        List<DomainEvent> secondRun;
+        synchronized (events) {
+            int secondStart = -1;
+            for (int i = 0; i < events.size(); i++) {
+                if (events.get(i).type().equals("run.started")) {
+                    secondStart = i;
+                }
+            }
+            assertThat(secondStart).isPositive();
+            secondRun = List.copyOf(events.subList(secondStart, events.size()));
+        }
+        assertThat(secondRun.getFirst().type()).isEqualTo("run.started");
+        assertThat(secondRun.getFirst().seq()).isEqualTo(1);
+        assertThat(secondRun.getFirst().at()).isEqualTo(script.start());
+        assertThat(secondRun.stream().filter(event -> event.type().equals("message.issued")).toList())
+                .singleElement()
+                .satisfies(message -> assertThat(message.at()).isAfterOrEqualTo(script.start().plusSeconds(600)));
+        assertThat(secondRun.stream().filter(event -> event.type().equals("seat.held")).toList()).hasSize(1);
+        assertThat(conductor.demo()).isPresent();
+    }
+
+    @Test
+    void aRunningReplayRefusesAnotherStart() {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        ReplayScript slow = new ReplayScript(script.start(), List.of(
+                new ReplayUpdate("u01", Duration.ofHours(1), "Still waiting.", true, "", "",
+                        DisruptionFacts.none())));
+        Conductor conductor = conductor(slow, new EventLog(), 1);
+
+        assertThat(conductor.startReplay()).isTrue();
+        assertThat(conductor.startReplay()).isFalse();
     }
 }

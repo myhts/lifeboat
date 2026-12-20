@@ -1,4 +1,14 @@
 // Left column: each step and event as it happens.
+export function resetOps() {
+  const ops = document.getElementById('ops');
+  ops.replaceChildren();
+  const empty = document.createElement('p');
+  empty.id = 'ops-empty';
+  empty.className = 'muted';
+  empty.textContent = 'Nothing yet.';
+  ops.appendChild(empty);
+}
+
 export function addOps(stamp, title, detail, badge, className) {
   const ops = document.getElementById('ops');
   const empty = document.getElementById('ops-empty');
