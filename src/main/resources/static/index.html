@@ -25,6 +25,7 @@
   <main class="screen">
     <section class="panel agents">
       <h2>Agents at work</h2>
+      <p id="copy-note" class="copy-note">Own copy of today's flights and passengers</p>
       <div id="ops"><p id="ops-empty" class="muted">Nothing yet.</p></div>
     </section>
 
@@ -74,7 +75,7 @@
       </div>
       <div class="score-grids">
         <div class="score-grid-block">
-          <div class="grid-label">With Lifeboat</div>
+          <div class="grid-label">With Lifeboat<span id="others-told" class="others-told"></span></div>
           <div id="grid-with" class="dot-groups" aria-label="With Lifeboat, one dot per affected passenger"></div>
         </div>
         <div class="score-grid-block">
@@ -86,11 +87,11 @@
   </main>
 
   <section class="flights">
-    <h2>Flights</h2>
+    <h2>Today's flights · Lifeboat's own copy</h2>
     <p id="summary">Loading flights...</p>
     <table>
       <thead>
-        <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Booked</th><th>Seats</th></tr>
+        <tr><th>Flight</th><th>From</th><th>To</th><th>Departs</th><th>Arrives</th><th>Booked</th><th>Seats</th><th>Status</th></tr>
       </thead>
       <tbody id="flights"></tbody>
     </table>

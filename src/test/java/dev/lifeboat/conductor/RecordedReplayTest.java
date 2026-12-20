@@ -88,6 +88,47 @@ class RecordedReplayTest {
     }
 
     @Test
+    void passengersWithoutASeatAreToldOnceAndThePageCanShowIt() throws Exception {
+        ReplayScript script = ReplayScript.load("/replay/replay1.json");
+        EventLog log = new EventLog();
+        Conductor conductor = conductor(script, log, 100_000);
+
+        List<DomainEvent> events = new ArrayList<>();
+        CountDownLatch finished = new CountDownLatch(1);
+        log.subscribe(event -> {
+            synchronized (events) {
+                events.add(event);
+            }
+            if (event.type().equals("replay.finished")) {
+                finished.countDown();
+            }
+        });
+
+        assertThat(conductor.snapshot().get("copyTakenAt")).isEqualTo(script.start().minusMinutes(5).toString());
+        assertThat(conductor.snapshot().get("othersTold")).isNull();
+
+        assertThat(conductor.startReplay()).isTrue();
+        assertThat(finished.await(5, TimeUnit.SECONDS)).isTrue();
+
+        List<DomainEvent> told;
+        synchronized (events) {
+            told = events.stream().filter(event -> event.type().equals("others.told")).toList();
+        }
+        assertThat(told).isNotEmpty();
+        DomainEvent first = told.getFirst();
+        assertThat(first.at()).isEqualTo(script.start().plusSeconds(600));
+        assertThat((int) first.data().get("count")).isGreaterThan(1000);
+        assertThat(first.data().get("text").toString()).isNotBlank();
+
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> inSnapshot =
+                (java.util.Map<String, Object>) conductor.snapshot().get("othersTold");
+        assertThat(inSnapshot).isEqualTo(told.getLast().data());
+        assertThat(told).allSatisfy(event ->
+                assertThat(event.data().get("firstAt")).isEqualTo(script.start().plusSeconds(600).toString()));
+    }
+
+    @Test
     void replayCanBePlayedAgainAndStartsFresh() throws Exception {
         ReplayScript script = ReplayScript.load("/replay/replay1.json");
         EventLog log = new EventLog();

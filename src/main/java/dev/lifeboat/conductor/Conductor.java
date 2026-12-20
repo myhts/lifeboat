@@ -17,11 +17,13 @@ import dev.lifeboat.replay.ReplayScript;
 import dev.lifeboat.replay.ReplayUpdate;
 import dev.lifeboat.rules.Rulebook;
 import dev.lifeboat.scoreboard.Simulator;
+import dev.lifeboat.seatdesk.Message;
 import dev.lifeboat.seatdesk.Messages;
 import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.SeatDesk;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -158,7 +160,9 @@ public final class Conductor {
 
     /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, states. */
     public Map<String, Object> snapshot() {
-        return state.snapshot(clock, caps, running.get());
+        Map<String, Object> data = new LinkedHashMap<>(state.snapshot(clock, caps, running.get()));
+        data.put("copyTakenAt", script.copyTakenAt().toString());
+        return data;
     }
 
     /** Queues a passenger reply on the Conductor's one thread; false when there is no demo passenger yet. */
@@ -271,8 +275,13 @@ public final class Conductor {
         simulator.markTold(at);
     }
 
-    /** Issues messages for every passenger on a grounded flight; only the demo passenger's is logged to the stream. */
+    /**
+     * Issues messages for every passenger on a grounded flight. The demo passenger's message is logged to the
+     * stream; for the passengers without a seat, one message is logged as a sample with how many got one like it.
+     */
     private void issueMessagesForGrounded(DisruptionFacts facts, SnapshotState.Demo current, LocalDateTime now) {
+        Message sample = null;
+        int withoutSeat = 0;
         for (Flight flight : airline.flights()) {
             if (!facts.groundedFlights().contains(flight.number())) {
                 continue;
@@ -284,10 +293,20 @@ public final class Conductor {
                 }
                 if (current != null && current.id().equals(passenger.id())) {
                     issueMessage(passenger, plan.get(), facts, now);
-                } else {
-                    messages.issue(passenger, plan.get(), facts, now);
+                    continue;
+                }
+                Optional<Message> issued = messages.issue(passenger, plan.get(), facts, now);
+                if (plan.get().seat() == null) {
+                    withoutSeat++;
+                    if (sample == null && issued.isPresent()) {
+                        sample = issued.get();
+                    }
                 }
             }
+        }
+        if (sample != null) {
+            Map<String, Object> told = DomainEvent.othersTold(withoutSeat, sample, state.othersFirstToldAt(now));
+            log.append(now, "others.told", told, () -> state.setOthersTold(told));
         }
     }
 

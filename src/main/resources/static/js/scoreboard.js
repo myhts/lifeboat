@@ -100,14 +100,29 @@ function applyChanges(codes, dots, changes) {
   }
 }
 
+// Beside the "With Lifeboat" label: how many have no seat and when they were first told what to do.
+export function setOthersTold(told) {
+  const el = document.getElementById('others-told');
+  if (!told) {
+    el.textContent = '';
+    el.title = '';
+    return;
+  }
+  el.textContent = ' · ' + told.count.toLocaleString('en') + ' without a seat, first told at ' +
+    (told.firstAt || '').slice(11, 16);
+  el.title = 'Latest message: ' + (told.text || '');
+}
+
 export function resetScoreboard() {
   buildGrids([], [], []);
   setNumbers(EMPTY_NUMBERS);
+  setOthersTold(null);
 }
 
 export function applyScoreboardSnapshot(snapshot) {
   buildGrids(snapshot.stateGroups || [], snapshot.stateCodes || [], snapshot.baselineStateCodes || []);
   setNumbers(snapshot.scoreboard);
+  setOthersTold(snapshot.othersTold);
 }
 
 export function applyStateChanges(data) {

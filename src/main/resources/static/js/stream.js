@@ -5,8 +5,10 @@ import { addAirlineMessage, addCaseworkerMessage, addPassengerMessage, applySnap
 import { renderPlan, resetPlan } from './plan.js';
 import { initReply } from './reply.js';
 import { showCapNotice } from './cap.js';
-import { applyScoreboardSnapshot, applyStateChanges, initScoreboard, resetScoreboard } from './scoreboard.js';
-import { initFlights } from './flights.js';
+import { applyScoreboardSnapshot, applyStateChanges, initScoreboard, resetScoreboard,
+  setOthersTold } from './scoreboard.js';
+import { copyTime, setCopyTime, showCopyHealthy, showCopyTakeover } from './copy.js';
+import { initFlights, resetFlights, setFlightsClock, setGroundedFlights } from './flights.js';
 import { advanceClock, addTimelineMark, resetTimeline } from './timeline.js';
 import { initStart, setRunning } from './start.js';
 
@@ -28,9 +30,17 @@ function handleSnapshot(snapshot) {
   resetPhone();
   resetPlan();
   resetScoreboard();
+  setCopyTime(snapshot.copyTakenAt);
+  if (snapshot.facts) showCopyTakeover();
+  else showCopyHealthy();
   if (snapshot.running) setRunning(true);
   else if (snapshot.demo || snapshot.facts) setRunning(false);
-  if (snapshot.at) advanceClock(snapshot.at);
+  resetFlights();
+  if (snapshot.facts) setGroundedFlights(snapshot.facts.groundedFlights);
+  if (snapshot.at) {
+    advanceClock(snapshot.at);
+    setFlightsClock(snapshot.at);
+  }
   if (snapshot.capReached) showCapNotice(snapshot.dailyCap, snapshot.capKind);
   if (snapshot.facts) addOps(time(snapshot.at), 'Facts updated', factsDetail(snapshot.facts));
   if (snapshot.demo) setDemo(snapshot.demo);
@@ -48,9 +58,12 @@ function handleEvent(event) {
     resetPhone();
     resetPlan();
     resetScoreboard();
+    showCopyHealthy();
+    resetFlights();
     setRunning(true);
   }
   advanceClock(event.at);
+  setFlightsClock(event.at);
   switch (event.type) {
     case 'replay.update':
       addTimelineMark(event.at, 'Update ' + data.id + ' at ' + stamp);
@@ -60,13 +73,16 @@ function handleEvent(event) {
       addOps(stamp, 'Alarm opened', 'booking system breaker is ' + data.breaker, null, 'alarm');
       break;
     case 'alarm.takeover':
-      addOps(stamp, 'Lifeboat takes over', 'update ' + data.updateId, null, 'alarm');
+      showCopyTakeover();
+      addOps(stamp, 'Lifeboat takes over', 'The booking system is not answering. Working from its own copy of ' +
+        'today\'s flights and passengers, taken at ' + copyTime() + '.', null, 'alarm');
       break;
     case 'investigator.step':
       addOps(stamp, 'Investigator step ' + data.number + ' · ' + data.tool, data.result,
         data.model || 'unknown', 'step');
       break;
     case 'facts.updated':
+      setGroundedFlights(data.groundedFlights);
       addOps(stamp, 'Facts updated', factsDetail(data));
       break;
     case 'demo.passenger':
@@ -112,6 +128,10 @@ function handleEvent(event) {
       break;
     case 'passenger.states':
       applyStateChanges(data);
+      break;
+    case 'others.told':
+      setOthersTold(data);
+      addOps(stamp, 'Message to ' + data.count.toLocaleString('en') + ' passengers without a seat', data.text);
       break;
     case 'passengers.told':
       addOps(stamp, 'All passengers told', data.told + ' of ' + data.total);

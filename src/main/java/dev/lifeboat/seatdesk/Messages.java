@@ -42,7 +42,9 @@ public final class Messages {
         if (last != null && samePlan(last.plan(), plan) && last.visibleFacts().equals(visibleFacts)) {
             return Optional.empty();
         }
-        Message message = new Message(passenger.id(), plan.action(), template(passenger, plan), now, facts);
+        boolean newSeat = last != null && last.plan().action() == Plan.Action.COME
+                && plan.action() == Plan.Action.COME;
+        Message message = new Message(passenger.id(), plan.action(), template(passenger, plan, newSeat), now, facts);
         lastByPassenger.put(passenger.id(), new Issued(plan, visibleFacts, message));
         return Optional.of(message);
     }
@@ -57,21 +59,31 @@ public final class Messages {
         return a.action() == b.action() && Objects.equals(a.seat(), b.seat());
     }
 
-    private static String template(Passenger passenger, Plan plan) {
+    /**
+     * Every message has the same four parts, in this order: sorry and what happened; what to do now; what happens
+     * next; that they can reply, and when the next update comes. It promises only what is built.
+     */
+    private static String template(Passenger passenger, Plan plan, boolean newSeat) {
+        String sorry = "We're sorry, your flight " + passenger.flightNumber() + " is cancelled";
+        String laterDays = "Rebooking for later days opens when the airline's booking system is back. ";
         String next = plan.nextUpdateAt() == null
                 ? "No further update is scheduled."
                 : "Next update at " + TIME.format(plan.nextUpdateAt()) + ".";
         return switch (plan.action()) {
-            case COME -> "Your flight " + passenger.flightNumber() + " is cancelled. We have held seat "
-                    + plan.seat().id() + " on " + plan.seat().carrier() + " " + plan.seat().flightNumber()
-                    + " to " + plan.seat().destination() + " at " + TIME.format(plan.seat().departure())
-                    + ". Please come to the airport for that flight. " + next;
-            case WAIT_AT_HOME -> "Your flight " + passenger.flightNumber()
-                    + " is cancelled. Please wait at home and do not travel to the airport yet. " + next;
-            case CANCELLED -> "Your flight " + passenger.flightNumber()
-                    + " is cancelled and we could not find another seat. " + next;
-            case TRAVEL_LATER -> "You chose to travel later; your seat is released and we will send a new plan. "
-                    + next;
+            case COME -> (newSeat ? "Your seat has changed. We now hold seat " : sorry
+                    + ". We have held a seat for you: seat ") + plan.seat().id() + " on "
+                    + plan.seat().carrier() + " " + plan.seat().flightNumber() + " to "
+                    + plan.seat().destination() + " at " + TIME.format(plan.seat().departure())
+                    + (newSeat ? " for you" : "")
+                    + ". Please come to the airport for that flight. If that time does not work for you, reply"
+                    + " and tell us. " + next;
+            case WAIT_AT_HOME -> sorry + ". Please wait at home for now and do not travel to the airport: we are"
+                    + " still looking for a seat for you today, and you keep your place in the queue while you"
+                    + " wait. Reply if there is something we should know. " + next;
+            case CANCELLED -> sorry + " and we have no seat left for you today. Please do not travel to the"
+                    + " airport. " + laterDays + "Reply if there is something we should know. " + next;
+            case TRAVEL_LATER -> "Thank you for telling us. We have released your seat so another passenger can"
+                    + " use it today. " + laterDays + next;
         };
     }
 }

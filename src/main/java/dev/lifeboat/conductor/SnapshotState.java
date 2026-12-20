@@ -35,6 +35,7 @@ public final class SnapshotState {
     private List<Integer> baselineStateCodes = List.of();
     private List<Map<String, Object>> stateGroups = List.of();
     private Map<String, Object> scoreboard = Map.of();
+    private Map<String, Object> othersTold;
 
     /** Forgets everything for a fresh run. */
     synchronized void reset() {
@@ -42,6 +43,7 @@ public final class SnapshotState {
         lastFacts = null;
         demoPlan = null;
         demoOwed = 0;
+        othersTold = null;
         chat.clear();
     }
 
@@ -74,6 +76,15 @@ public final class SnapshotState {
         scoreboard = numbers;
     }
 
+    /** When the passengers without a seat were first told anything in this run; {@code now} if not yet. */
+    synchronized LocalDateTime othersFirstToldAt(LocalDateTime now) {
+        return othersTold == null ? now : LocalDateTime.parse((String) othersTold.get("firstAt"));
+    }
+
+    synchronized void setOthersTold(Map<String, Object> told) {
+        othersTold = told;
+    }
+
     synchronized void addChat(String role, String text, LocalDateTime at, boolean flagged) {
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("role", role);
@@ -100,6 +111,7 @@ public final class SnapshotState {
         data.put("baselineStateCodes", baselineStateCodes);
         data.put("stateGroups", stateGroups);
         data.put("scoreboard", scoreboard);
+        data.put("othersTold", othersTold);
         Caps.Reached reached = caps.reached();
         data.put("capReached", reached != null);
         data.put("dailyCap", reached == null ? 0 : reached.limit());

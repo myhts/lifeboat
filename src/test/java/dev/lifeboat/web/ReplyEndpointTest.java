@@ -195,7 +195,7 @@ class ReplyEndpointTest {
         assertThat(releasePlan.data().get("seat")).isNull();
         assertThat(ofType(afterTomorrow, "seat.released")).isNotEmpty();
         assertThat(ofType(afterTomorrow, "message.issued").getLast().data().get("text").toString())
-                .contains("You chose to travel later; your seat is released and we will send a new plan");
+                .contains("We have released your seat so another passenger can use it today");
 
         // A valid action with no held seat is refused by the Seat desk; plain code writes the sentence.
         int actionsBeforeLate = ofType(events, "caseworker.action").size();
@@ -208,6 +208,6 @@ class ReplyEndpointTest {
         assertThat(lateAction.data().get("action")).isEqualTo("rebook_to_flight");
         assertThat(lateAction.data().get("flagged")).isEqualTo(true);
         assertThat(lateAction.data().get("sentence"))
-                .isEqualTo("I've flagged your message for the duty manager; your plan is unchanged.");
+                .isEqualTo(dev.lifeboat.seatdesk.SeatDesk.FLAGGED_SENTENCE);
     }
 }
