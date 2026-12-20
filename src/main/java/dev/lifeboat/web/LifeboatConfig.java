@@ -98,9 +98,9 @@ class LifeboatConfig {
     @Bean
     Conductor conductor(EventLog log, ReplayClock clock, Airline airline, Investigator investigator,
                         SeatDesk seatDesk, Messages messages, FakeBookingSystem bookingSystem,
-                        ReplayScript script, Caseworker caseworker, Caps caps,
+                        ReplayScript script, Caseworker caseworker, Caps caps, Rulebook rulebook,
                         @Value("${lifeboat.replay-speed:320}") double speed) {
         return new Conductor(log, clock, airline, investigator, seatDesk, messages, bookingSystem, script, speed,
-                caseworker, caps);
+                caseworker, caps, rulebook);
     }
 }

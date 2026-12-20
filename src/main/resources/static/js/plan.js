@@ -3,6 +3,7 @@ const ACTION_LABELS = {
   COME: 'Come to the airport',
   WAIT_AT_HOME: 'Wait at home',
   CANCELLED: 'Cancelled',
+  TRAVEL_LATER: 'Travelling later',
 };
 
 function time(isoDateTime) {
@@ -41,4 +42,7 @@ export function renderPlan(plan) {
   card.appendChild(line('plan-next', plan.nextUpdateAt
     ? 'Next update at ' + time(plan.nextUpdateAt)
     : 'No further update scheduled'));
+  if (plan.owed) {
+    card.appendChild(line('plan-owed', 'Owed: £' + plan.owed + ' (sample rules)'));
+  }
 }

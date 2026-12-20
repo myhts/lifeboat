@@ -25,9 +25,12 @@ public final class SeatDesk {
 
     /**
      * What the Seat desk did with one Caseworker action: the plan afterwards, whether it went to the duty manager,
-     * and the seat it released or held (either null when that did not change).
+     * the seat it released or held (either null when that did not change), whether the action was applied as asked
+     * (false when refused, flagged or there was no seat to change), and any other passenger's plan changed by a
+     * seat swap.
      */
-    public record Applied(Plan plan, boolean flagged, Seat released, Seat held) {
+    public record Applied(Plan plan, boolean flagged, Seat released, Seat held, boolean asAsked,
+                          List<Plan> otherPlans) {
     }
 
     private record Partner(String name, String code) {
@@ -43,6 +46,7 @@ public final class SeatDesk {
     private final Rulebook rulebook;
     private final SeatBook seatBook = new SeatBook();
     private final Map<String, Plan> plansByPassenger = new LinkedHashMap<>();
+    private final Map<String, Integer> owedByPassenger = new LinkedHashMap<>();
 
     public SeatDesk(Airline airline, Rulebook rulebook) {
         this.airline = airline;
@@ -53,10 +57,11 @@ public final class SeatDesk {
         return seatBook;
     }
 
-    /** Forgets every held seat and plan for a fresh run. */
+    /** Forgets every held seat, plan and owed amount for a fresh run. */
     public void reset() {
         seatBook.clear();
         plansByPassenger.clear();
+        owedByPassenger.clear();
     }
 
     /** Rank from records: at the airport, onward connection, child alone, medical need, last flight of the day. */
@@ -94,6 +99,11 @@ public final class SeatDesk {
 
     /** Works out one grounded passenger's plan and holds a seat for them when one is free. */
     public Plan planFor(Passenger passenger, DisruptionFacts facts, LocalDateTime nextUpdateAt) {
+        owedByPassenger.put(passenger.id(), owed(passenger, facts));
+        Plan current = plansByPassenger.get(passenger.id());
+        if (current != null && current.action() == Plan.Action.TRAVEL_LATER) {
+            return remember(new Plan(passenger.id(), Plan.Action.TRAVEL_LATER, null, nextUpdateAt));
+        }
         Optional<Seat> existing = seatBook.seatOf(passenger.id());
         if (existing.isPresent()) {
             return remember(new Plan(passenger.id(), Plan.Action.COME, existing.get(), nextUpdateAt));
@@ -104,6 +114,31 @@ public final class SeatDesk {
             return remember(new Plan(passenger.id(), Plan.Action.COME, seat.get(), nextUpdateAt));
         }
         return remember(noSeatPlan(passenger, facts, nextUpdateAt));
+    }
+
+    /** Plans every passenger on a grounded flight, in rank order within each flight, and records what each is owed. */
+    public void planGrounded(DisruptionFacts facts, LocalDateTime nextUpdateAt) {
+        for (Flight flight : airline.flights()) {
+            if (!facts.groundedFlights().contains(flight.number())) {
+                continue;
+            }
+            for (Passenger passenger : ranking(flight.number())) {
+                planFor(passenger, facts, nextUpdateAt);
+            }
+        }
+    }
+
+    /** What this passenger is owed from the Rulebook: zero unless their flight is grounded. */
+    public int owed(Passenger passenger, DisruptionFacts facts) {
+        if (!facts.groundedFlights().contains(passenger.flightNumber())) {
+            return 0;
+        }
+        return facts.airlineAtFault() ? rulebook.owedWhenAirlineAtFault() : rulebook.owedWhenNotAtFault();
+    }
+
+    /** What was recorded as owed when the passenger was planned, once they have a plan. */
+    public Optional<Integer> owedOf(String passengerId) {
+        return Optional.ofNullable(owedByPassenger.get(passengerId));
     }
 
     /** The passenger's current plan, once one has been worked out. */
@@ -130,50 +165,91 @@ public final class SeatDesk {
                 .orElseGet(() -> planFor(passenger, facts, nextUpdateAt));
         Map<String, Object> args = arguments == null ? Map.of() : arguments;
         return switch (action) {
-            case "keep_plan", "send_message" -> new Applied(current, false, null, null);
-            case "hold_seat" -> new Applied(current, seatBook.seatOf(passenger.id()).isEmpty(), null, null);
-            case "release_seat" -> release(passenger, current, facts, nextUpdateAt);
+            case "keep_plan", "send_message" -> new Applied(current, false, null, null, true, List.of());
+            case "hold_seat" -> {
+                boolean noSeat = seatBook.seatOf(passenger.id()).isEmpty();
+                yield new Applied(current, noSeat, null, null, !noSeat, List.of());
+            }
+            case "release_seat" -> release(passenger, current, nextUpdateAt);
             case "rebook_to_flight" -> rebook(passenger, current, args, nextUpdateAt);
-            default -> new Applied(current, true, null, null);
+            case "flag_for_help" -> new Applied(current, true, null, null, true, List.of());
+            default -> new Applied(current, true, null, null, false, List.of());
         };
     }
 
-    private Applied release(Passenger passenger, Plan current, DisruptionFacts facts, LocalDateTime nextUpdateAt) {
+    /** Plain code's sentence when the Seat desk's outcome differed from the action the model chose. */
+    public static String outcomeSentence(String action, Applied applied) {
+        if (applied.flagged()) {
+            return "I've flagged your message for the duty manager; your plan is unchanged.";
+        }
+        if ("release_seat".equals(action)) {
+            return "You don't have a held seat to release; your plan is unchanged.";
+        }
+        return "Your plan is unchanged.";
+    }
+
+    private Applied release(Passenger passenger, Plan current, LocalDateTime nextUpdateAt) {
         Optional<Seat> released = seatBook.release(passenger.id());
         if (released.isEmpty()) {
-            return new Applied(current, false, null, null);
+            return new Applied(current, false, null, null, false, List.of());
         }
-        return new Applied(remember(noSeatPlan(passenger, facts, nextUpdateAt)), false, released.get(), null);
+        Plan later = remember(new Plan(passenger.id(), Plan.Action.TRAVEL_LATER, null, nextUpdateAt));
+        return new Applied(later, false, released.get(), null, true, List.of());
     }
 
     private Applied rebook(Passenger passenger, Plan current, Map<String, Object> arguments,
                            LocalDateTime nextUpdateAt) {
         Optional<Seat> held = seatBook.seatOf(passenger.id());
         if (held.isEmpty()) {
-            return new Applied(current, true, null, null);
+            return new Applied(current, true, null, null, false, List.of());
         }
         Optional<Seat> target = target(passenger, arguments);
         if (target.isEmpty()) {
-            return new Applied(current, true, null, null);
+            return new Applied(current, true, null, null, false, List.of());
         }
         Seat seat = target.get();
         if (seat.id().equals(held.get().id())) {
-            return new Applied(current, false, null, null);
+            return new Applied(current, false, null, null, true, List.of());
         }
         if (seat.departure().isBefore(held.get().departure())) {
-            return new Applied(current, true, null, null);
+            return new Applied(current, true, null, null, false, List.of());
+        }
+        Optional<String> holder = seatBook.holderOf(seat.id());
+        if (holder.isPresent()) {
+            return swap(passenger, held.get(), seat, holder.get(), nextUpdateAt);
         }
         seatBook.release(passenger.id());
         if (!seatBook.hold(seat, passenger.id())) {
             seatBook.hold(held.get(), passenger.id());
-            return new Applied(current, true, null, null);
+            return new Applied(current, true, null, null, false, List.of());
         }
         return new Applied(remember(new Plan(passenger.id(), Plan.Action.COME, seat, nextUpdateAt)), false,
-                held.get(), seat);
+                held.get(), seat, true, List.of());
+    }
+
+    /** Moves this passenger to a later seat held by someone else, giving that passenger the earlier seat. */
+    private Applied swap(Passenger passenger, Seat held, Seat target, String otherId, LocalDateTime nextUpdateAt) {
+        seatBook.release(passenger.id());
+        seatBook.release(otherId);
+        if (!seatBook.hold(held, otherId) || !seatBook.hold(target, passenger.id())) {
+            seatBook.release(passenger.id());
+            seatBook.release(otherId);
+            seatBook.hold(held, passenger.id());
+            seatBook.hold(target, otherId);
+            return new Applied(planOf(passenger.id()).orElseThrow(), true, null, null, false, List.of());
+        }
+        Plan otherPlan = remember(new Plan(otherId, Plan.Action.COME, held, nextUpdateAt));
+        Plan plan = remember(new Plan(passenger.id(), Plan.Action.COME, target, nextUpdateAt));
+        return new Applied(plan, false, held, target, true, List.of(otherPlan));
     }
 
     private Optional<Seat> target(Passenger passenger, Map<String, Object> arguments) {
-        List<Seat> options = options(passenger);
+        Flight grounded = airline.flight(passenger.flightNumber()).orElseThrow();
+        List<Seat> options = candidates(grounded).stream()
+                .sorted(Comparator.comparing(Seat::departure)
+                        .thenComparingInt(seat -> carrierRank(seat.carrier()))
+                        .thenComparing(Seat::id))
+                .toList();
         if (arguments.get("seatId") instanceof String seatId) {
             return options.stream().filter(seat -> seat.id().equals(seatId)).findFirst();
         }

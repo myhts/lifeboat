@@ -19,31 +19,32 @@ Only what the source asks for. A row needs a line of the source.
 | 3 | "A replay that plays a disruption's updates in order, squeezing 6 to 11 hours into about 90 seconds" | A JSON file of timed updates; a player that owns the one `ReplayClock` and a speed factor | `ReplayPlayerTest` (manual clock): order kept, 6–11 h plays in about 90 s |
 | 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | The **Investigator**: a loop of at most five steps (probe the booking system, the backup, other airlines), then the five facts. Each step is kept for the operations screen. Recorded answers by default; Fireworks `auto` when live; rules fallback | `InvestigatorTest` on hand-written fixtures: probes in order, loop stops at five steps, every step kept, facts out, rules fallback; `RecordedModeTest`: zero HTTP calls |
 | 5 | "Passenger plans: rank the passengers, find seats, hold one seat for each person, and work out what each is owed from a rules file" | The **Seat desk**: rank from records (at the airport, onward connection, child alone, medical or mobility need, last flight of the day); a seat pool of later flights and invented seats on other airlines; owed from a YAML Rulebook | `SeatDeskTest`: ranking order, no seat held twice, owed from the Rulebook |
-| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger, issued again only when their plan or a fact they can see changes | `MessagesTest`: a plan change gives a new message; a change in facts they cannot see gives no message; no change, no message |
+| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger (come, wait at home, cancelled, and travel later when they release their seat), issued again only when their plan or a fact they can see changes | `MessagesTest`: a plan change gives a new message; a change in facts they cannot see gives no message; no change, no message |
 | 7 | "Replies: a passenger answers in their own words, and the agent changes that passenger's plan" | The **Caseworker**: a reply endpoint and the phone view; the agent maps free text to one action from the fixed list; the Seat desk applies it | `CaseworkerTest` (hand-written fixture): "I can't travel before noon" changes that passenger's plan |
-| 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One rule for when a passenger leaves home, used by both | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
+| 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One leaving-home rule, used by both. The page shows the two numbers first, large, one line of assumptions, then two grids of 9,000 dots | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
 | 9 | "Two screens, kept live by server-sent events: operations, and one passenger's phone" | One plain-JS page with the operations view, one passenger's phone view and the scoreboard; SSE fed by the event log; the operations view shows each agent's steps | `SseEndpointTest`: a plan change reaches the stream. The page has no tests ("The page has no tests") |
-| 10 | "Limits on the agent: it picks only from a fixed list of actions, cancelling flights and the restart order need a click from a person, and if the model takes over 10 seconds or fails, plain rules carry on" | The Guard: an action list; cancellations and restart orders wait for the duty manager's click; a 10 s wall-clock timeout and any failure fall back to rules; the scenario clock pauses while a model call runs | `GuardTest`: an unknown action is refused, a cancellation waits for the click, a slow or failing model falls back to rules |
+| 10 | "Limits on the agent: it picks only from a fixed list of actions, cancelling flights and the restart order need a click from a person, and if the model takes over 10 seconds or fails, plain rules carry on" | The Guard: an action list; a 10 s wall-clock timeout and any failure fall back to rules; the scenario clock pauses while a model call runs. Cancellations and restart orders waiting for the duty manager's click are not built (cut with the Strategist) | `GuardTest`: an unknown action is refused, a slow or failing model falls back to rules |
 | 11 | "A second replay where every airline is stopped: three ready plans (early, late and next-day restart), seats given out before the restart, offers sent in waves. It adds two scoreboard numbers" | Cut: not built (ADR 0009); one replay only | — |
 | 12 | "It runs as one container in 512 MB of memory, reads its key from the environment" | The pack's Dockerfile; `FIREWORKS_API_KEY` from the environment | A smoke run: `docker run --memory 512m --memory-swap 512m`, and the page answers |
-| 13 | "caps live model calls for each visitor. Recorded mode plays both replays with no model calls" | Recorded mode (`LIFEBOAT_MODE=recorded`, the default) with saved answers for all three agents; a per-visitor counter when live | `RecordedModeTest`: the replays run with zero HTTP calls; `VisitorCapTest`: the call after the cap falls to rules |
-| 14 | README: "Strategist: tries a few plans in the simulator for a short, a medium and a long disruption, and puts forward the one that holds up in all three" | The **Strategist** agent, choosing from a fixed list of named plans; the Simulator plays each forward | `StrategistTest`: tries the plans, picks the one that holds up in all three, falls back to the default plan |
+| 13 | "caps live model calls for each visitor. Recorded mode plays both replays with no model calls" | Recorded mode (`LIFEBOAT_MODE=recorded`, the default) with saved answers for the two agents built (Investigator, Caseworker); live caps: 20 replies per visitor, 100 replay calls and 200 reply calls a day | `RecordedModeTest`: the replays run with zero HTTP calls; `VisitorCapTest`: the call after the cap falls to rules |
+| 14 | README: "Strategist: tries a few plans in the simulator for a short, a medium and a long disruption, and puts forward the one that holds up in all three" | Cut: not built (the Strategist and duty manager slice is cut) | — |
 | 15 | README: "Place in the queue comes from the airline's own records ... words can move a passenger back or sideways, never forward" | Seat desk ranks from records only; a Caseworker action may lower or change a plan, never raise its place; a claim that would goes to the duty manager | `PlaceTest`: a reply claiming a need does not move the passenger forward; "I can travel tomorrow" frees the seat |
 
 ## Decided
 
 What the source leaves open and the build can't start without. One line each; the ADRs hold the reasons.
 
-- **Three agents, everything else plain code:** Investigator, Strategist and Caseworker call a model; seats, money,
-  ranking, message templates, Simulator, scoreboard, Guard and screens are plain code (ADR 0001).
+- **Two agents built, the rest plain code:** Investigator and Caseworker call a model; the Strategist is designed,
+  not built (cut); seats, money, ranking, message templates, Simulator, scoreboard, Guard and screens are plain code
+  (ADR 0001).
 - **The Caseworker is the star of the demo:** a judge types to it from the phone view in their own words, as one
   fixed demo passenger; three replies to try sit under the reply box: a real need, a lie, and "I can go tomorrow"
   (ADR 0002). The Caseworker returns one action plus one short sentence to the passenger; the plan card is drawn by
   plain code (ADR 0011).
-- **The Strategist shows its working:** the Simulator's numbers for each plan it tried, and one sentence of why it
-  chose (ADR 0011).
-- **Approvals:** an approval nobody clicks is given automatically after ten seconds, and the screen says the demo
-  timer did it (ADR 0010).
+- **The Strategist shows its working (designed, not built):** the Simulator's numbers for each plan it tried, and
+  one sentence of why it chose (ADR 0011).
+- **Approvals (designed, not built):** an approval nobody clicks is given automatically after ten seconds, and the
+  screen says the demo timer did it (ADR 0010).
 - **Who goes first:** place comes from the airline's records; words never move a passenger forward; a claim that
   would is flagged for the duty manager (ADR 0003).
 - **How the parts talk:** one Conductor calls each part directly, one step at a time; domain events are the
@@ -67,14 +68,17 @@ What the source leaves open and the build can't start without. One line each; th
   reply pays for its Caseworker call; after a visitor's 20 replies, plain rules carry on for that visitor.
   Recorded mode makes no live calls and never touches the caps. The visitor id is an anonymous cookie set by the
   server, kept in memory only.
-- A page that connects late gets a snapshot (the facts, the demo passenger's messages, one state code per passenger), then live changes. It does not get the whole log replayed, and the stream's queue can never be filled by the catch-up.
-  In slice 5 the snapshot carries the facts, the demo passenger's chat (airline messages, Caseworker sentences and
-  the passenger's replies) and the demo passenger's plan card; `stateCodes` is an empty list until slice 6 fills it.
+- A page that connects late gets a snapshot (the facts, the demo passenger's messages, one state code per passenger
+  for both sides, the two scoreboard numbers), then live changes. It does not get the whole log replayed, and the
+  stream's queue can never be filled by the catch-up. The snapshot carries the facts, the demo passenger's chat
+  (airline messages, Caseworker sentences and the passenger's replies), their plan card, `stateCodes` and
+  `baselineStateCodes` (one small code per passenger) and the scoreboard numbers.
 - The three replies under the reply box: "I can't travel before 4pm" is a real need (rebook to a later seat; the
   demo passenger holds NW-MAD-1 at 15:00 and the next option after 16:00 is NW-MAD-2 at 17:00); "I'm travelling with
   my mother in a wheelchair" is a claim not in the records that would move the passenger forward (flagged for the
   duty manager, plan unchanged, shown as "flagged for the duty manager"); "I can go tomorrow" releases the held seat
-  and the plan becomes the Seat desk's no-seat plan (Wait at home, or Cancelled by the Rulebook line).
+  and the plan becomes "Travelling later", with the message "You chose to travel later; your seat is released and
+  we will send a new plan".
 - The Caseworker makes one model call; the fixed action list is its tool list. Every tool takes a required
   `message` string argument: one short sentence to the passenger. The model calls exactly one action tool; the
   sentence is read from `message`, and the message content is used only if that argument is missing. A valid
@@ -84,16 +88,22 @@ What the source leaves open and the build can't start without. One line each; th
   duty manager with no state change. `rebook to a flight` carries `after` (HH:mm) or a seat id from the listed
   options; plain code (Seat desk) picks and validates the seat, so the model never invents a seat or a number. On
   any failure (timeout, error, off-list action, missing or extra tool call, bad arguments) plain rules keep the
-  plan and flag the message for the duty manager, with one short sentence to the passenger.
+  plan and flag the message for the duty manager, with one short sentence to the passenger. When the Seat desk's
+  outcome differs from the action the model chose (refused, flagged, no seat), plain code writes the sentence to the
+  passenger; the model's sentence is shown only when its action was applied as asked.
 - No endpoint returns more than 100 passengers in one response, and the live stream sends only what changed.
 - The "without Lifeboat" baseline: the airline's public notice goes out three hours after the start, as in the real
-  event. Rebooking starts when the systems return.
+  event. Rebooking starts when the systems return (after six hours), in booking order. Both sides use one
+  leaving-home rule: a passenger leaves home two hours before the flight they are told to take.
+- Every passenger on a grounded flight gets a plan, what they are owed from the Rulebook (sample amounts: 220 when
+  the airline is at fault, 0 when not), and a message on every plan change; seats are held in rank order.
 - Recorded answers: tests use hand-written fixtures. Recorded mode shown to visitors plays answers saved from real
   model runs; the live client saves each answer when `LIFEBOAT_RECORD=true`. The replay updates are written in our own
   words, modelled on the real ones, and the README says so.
 - The fixed action list: keep plan, hold seat, release seat, rebook to a flight, send message, flag for help, propose
   cancellation (needs a click), propose restart order (needs a click).
-- The fixed plan list for the Strategist: keep at home and rebook on other airlines; hold at home and restart; cancel.
+- The fixed plan list for the Strategist (designed, not built): keep at home and rebook on other airlines; hold at
+  home and restart; cancel.
 - Replay 1 starts when a Start button calls `POST /api/replay`. Play starts a fresh run (new clock, new log, new
   state) whenever none is running; one shared run serves all visitors, and a page that connects mid-run gets a
   snapshot first and then live changes. The phone view has its own Start button. The demo passenger is the
@@ -108,10 +118,12 @@ What the source leaves open and the build can't start without. One line each; th
   fonts. On a narrow screen only the phone shows.
 - Top: the scenario clock and a timeline. Left: agents at work, each step appearing as it happens with its model
   and time. Middle: one passenger's phone with chat bubbles. Right: the scoreboard.
-- The scoreboard is two grids of 9,000 dots, with Lifeboat and without, one dot per passenger, coloured by state
-  (at home, on the way, at the airport for nothing, rebooked). The stream sends one small state code per passenger
-  and only the changes. The "100 passengers" rule applies to passenger records, not to these codes.
-- Slice 3 builds the frame and the theme; the dot grids come with the all-passengers slice.
+- The scoreboard shows the two numbers first, large, each with and without Lifeboat: passengers who travelled to the
+  airport for nothing, and passengers with no outcome after six hours. One line of assumptions sits under them
+  (invented airline, simulated passengers, what the "without" side does). Then two grids of 9,000 dots, with
+  Lifeboat and without, one dot per passenger, coloured by state (at home, on the way, at the airport for nothing,
+  rebooked). The stream sends one small state code per passenger and only the changes. The "100 passengers" rule
+  applies to passenger records, not to these codes.
 - Split the page: `index.html`, `styles.css`, and one small script per panel (stream, agents, phone, scoreboard),
   as plain ES modules with no build step. No file over about 150 lines.
 - A passenger gets a new message only when their plan changes or a fact they can see changes.
@@ -149,10 +161,15 @@ Its pull request ticks its box.
       replays and 200 for replies across all visitors (kept in memory) stops each kind; after a cap every agent
       uses recorded answers or plain rules, and the screen says so.
 - [ ] 6. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 5
-      Done when: all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every
-      change; the page shows both scoreboard numbers with and without Lifeboat, through one leaving-home rule, as
-      two grids of dots.
-- [ ] 7. The Investigator investigates (rows 4, 13: recorded answers) · 180 min · after 6
+      Done when: the page shows the two numbers first — passengers who travelled to the airport for nothing, and
+      passengers with no outcome after six hours, each with and without Lifeboat — shown large; one line of
+      assumptions under them (invented airline, simulated passengers, what the "without" side does); then the dot
+      grids; all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every change.
+- [ ] 10. README for an airline's operations team (docs only) · 60 min · after 6
+      Done when: the README says who the user is (an airline's operations team), reports the two numbers from a
+      recorded run with their assumptions, lists limitations, gives local commands for recorded and live mode with
+      the model and configuration, and discloses the AI assistance.
+- [ ] 7. The Investigator investigates (rows 4, 13: recorded answers) · 180 min · after 10
       Done when: replay updates read like real notices and none states a fact's value (no flight list, no "low
       confidence", no "not our fault"); probes return raw readings (how many requests failed, how much the backup
       serves, what other airlines' boards show), not conclusions; a tool lists the flights departing in a time
@@ -160,15 +177,10 @@ Its pull request ticks its box.
       confidence; code checks every answer (the flights exist, the length is in range); the facts in the replay
       file are the answer key for tests only; the fallback is a real plain rule, or the screen says "scripted
       fallback"; the answers are recorded again from a live run.
-- [ ] 8. The Strategist and the duty manager (rows 14, 10: approvals) · 150 min · after 7
-      Done when: the Strategist tries the named plans in the Simulator for a short, medium and long disruption, shows
-      the Simulator's numbers for each and one sentence of why, and puts one forward; the operations screen shows the
-      plans tried; a cancellation or restart order waits for the duty manager's click, and if nobody clicks it is
-      given automatically after ten seconds with the screen saying the demo timer did it; the chosen plan drives the
-      Seat desk.
-- [ ] 9. Live mode and the whole replay (rows 10, 13, 12: key from the environment) · 60 min · after 8
-      Done when: replay 1 plays end to end with live Fireworks calls for all three agents, each agent's steps shown
-      on the operations screen, the Guard's limits visible, and the same replay in recorded mode with zero HTTP calls.
+- [ ] 9. Live mode and the whole replay (rows 10, 13, 12: key from the environment) · 60 min · after 7
+      Done when: replay 1 plays end to end with live Fireworks calls for the two agents built (Investigator,
+      Caseworker), each agent's steps shown on the operations screen, the Guard's limits visible, and the same replay
+      in recorded mode with zero HTTP calls.
 
 ## Not built
 
@@ -185,3 +197,4 @@ What the source rules out, and what it never asks for. Each is a point for the n
 - Persistence across restarts: not asked
 - Styling past this design: not asked
 - The second replay (row 11): cut; one replay only (ADR 0009)
+- The Strategist and the duty manager slice (rows 14, 10: approvals): cut; the README says it is designed, not built

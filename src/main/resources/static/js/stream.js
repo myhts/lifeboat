@@ -5,7 +5,7 @@ import { addAirlineMessage, addCaseworkerMessage, addPassengerMessage, applySnap
 import { renderPlan, resetPlan } from './plan.js';
 import { initReply } from './reply.js';
 import { showCapNotice } from './cap.js';
-import { initScoreboard, resetScoreboard } from './scoreboard.js';
+import { applyScoreboardSnapshot, applyStateChanges, initScoreboard, resetScoreboard } from './scoreboard.js';
 import { initFlights } from './flights.js';
 import { advanceClock, addTimelineMark, resetTimeline } from './timeline.js';
 import { initStart, setRunning } from './start.js';
@@ -34,6 +34,7 @@ function handleSnapshot(snapshot) {
   if (snapshot.demo) setDemo(snapshot.demo);
   applySnapshotChat(snapshot.chat);
   renderPlan(snapshot.plan);
+  applyScoreboardSnapshot(snapshot);
 }
 
 function handleEvent(event) {
@@ -106,6 +107,9 @@ function handleEvent(event) {
       addOps(stamp, 'Daily live-call cap reached',
         (data.kind === 'replay' ? 'replay calls' : 'replies') + ': recorded answers or plain rules carry on',
         null, 'alarm');
+      break;
+    case 'passenger.states':
+      applyStateChanges(data);
       break;
     case 'replay.finished':
       setRunning(false);

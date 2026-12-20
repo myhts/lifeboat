@@ -191,8 +191,23 @@ class ReplyEndpointTest {
                         && ofType(events, "caseworker.action").stream()
                                 .anyMatch(action -> action.data().get("action").equals("release_seat")));
         DomainEvent releasePlan = ofType(afterTomorrow, "plan.updated").getLast();
-        assertThat(releasePlan.data().get("action")).isEqualTo("CANCELLED");
+        assertThat(releasePlan.data().get("action")).isEqualTo("TRAVEL_LATER");
         assertThat(releasePlan.data().get("seat")).isNull();
         assertThat(ofType(afterTomorrow, "seat.released")).isNotEmpty();
+        assertThat(ofType(afterTomorrow, "message.issued").getLast().data().get("text").toString())
+                .contains("You chose to travel later; your seat is released and we will send a new plan");
+
+        // A valid action with no held seat is refused by the Seat desk; plain code writes the sentence.
+        int actionsBeforeLate = ofType(events, "caseworker.action").size();
+        HttpResponse<String> late = post(client, uri("/api/reply"),
+                "{\"text\":\"honestly any time after lunch is fine, no rush\"}", cookie);
+        assertThat(late.statusCode()).isEqualTo(202);
+        List<DomainEvent> afterLate = awaitEvents(events, event ->
+                ofType(events, "caseworker.action").size() > actionsBeforeLate);
+        DomainEvent lateAction = ofType(afterLate, "caseworker.action").getLast();
+        assertThat(lateAction.data().get("action")).isEqualTo("rebook_to_flight");
+        assertThat(lateAction.data().get("flagged")).isEqualTo(true);
+        assertThat(lateAction.data().get("sentence"))
+                .isEqualTo("I've flagged your message for the duty manager; your plan is unchanged.");
     }
 }

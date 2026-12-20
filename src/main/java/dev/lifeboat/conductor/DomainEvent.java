@@ -63,8 +63,8 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
         return Map.of("passengerId", passenger.id(), "seatId", seat.id());
     }
 
-    /** The plan card drawn by code: the action, the seat (or null) and the next update time (or null). */
-    public static Map<String, Object> planUpdated(Plan plan) {
+    /** The plan card drawn by code: the action, the seat (or null), the next update time and what is owed. */
+    public static Map<String, Object> planUpdated(Plan plan, int owed) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("passengerId", plan.passengerId());
         data.put("action", plan.action().name());
@@ -75,6 +75,26 @@ public record DomainEvent(long seq, LocalDateTime at, String type, Map<String, O
                 "destination", plan.seat().destination(),
                 "departure", plan.seat().departure().toString()));
         data.put("nextUpdateAt", plan.nextUpdateAt() == null ? null : plan.nextUpdateAt().toString());
+        data.put("owed", owed);
+        return Collections.unmodifiableMap(data);
+    }
+
+    public static Map<String, Object> scoreboardNumbers(int withTravelled, int withNoOutcome,
+                                                       int withoutTravelled, int withoutNoOutcome) {
+        return Map.of(
+                "with", Map.of("travelledForNothing", withTravelled,
+                        "noOutcomeAfterSixHours", withNoOutcome),
+                "without", Map.of("travelledForNothing", withoutTravelled,
+                        "noOutcomeAfterSixHours", withoutNoOutcome));
+    }
+
+    /** Only the changed passengers' small state codes travel on the stream, with both numbers. */
+    public static Map<String, Object> passengerStates(List<int[]> withChanges, List<int[]> withoutChanges,
+                                                      Map<String, Object> numbers) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("with", withChanges);
+        data.put("without", withoutChanges);
+        data.put("numbers", numbers);
         return Collections.unmodifiableMap(data);
     }
 

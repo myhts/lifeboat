@@ -143,12 +143,36 @@ h2 {
 .op.flag { border-left-color: #e5534b; background: #2a1616; }
 .op.flag .op-title { color: #ff8b84; }
 
-/* Right: scoreboard placeholder */
-.placeholder {
-  flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center;
-  text-align: center; padding: 1rem; border: 1px dashed var(--line); border-radius: 6px;
-  color: var(--muted);
+/* Right: scoreboard — numbers first, assumptions line, then two grids of dots */
+.score-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.score-metric {
+  padding: 0.45rem 0.55rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+  display: flex; flex-direction: column; gap: 0.15rem;
 }
+.score-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.score-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.4rem;
+  font-size: 0.78rem; color: var(--muted);
+}
+.score-row strong {
+  font-size: 1.55rem; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.score-assumptions { margin: 0; font-size: 0.72rem; }
+.score-grids { display: flex; flex-direction: column; gap: 0.45rem; }
+.grid-label {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.dot-grid { display: grid; grid-template-columns: repeat(100, 1fr); gap: 1px; }
+.dot { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #243241; }
+.dot.s1 { background: #6cb6f5; }
+.dot.s2 { background: #e5534b; }
+.dot.s3 { background: var(--accent); }
+.s1-text { color: #6cb6f5; }
+.s2-text { color: #e5534b; }
+.s3-text { color: var(--accent); }
+.score-legend { margin: 0; font-size: 0.7rem; }
+.plan-owed { font-size: 0.78rem; color: var(--accent); }
 
 /* Flights below the main screen */
 .flights { padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }

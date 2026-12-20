@@ -35,9 +35,10 @@ class RecordedReplayTest {
         RecordedModelClient model = new RecordedModelClient(
                 RecordedModelClient.readClasspath("/recorded/answers.json"));
         Investigator investigator = new Investigator(guard, model, bookingSystem);
-        SeatDesk seatDesk = new SeatDesk(airline, Rulebook.load("/rules/rulebook.yaml"));
+        Rulebook rulebook = Rulebook.load("/rules/rulebook.yaml");
+        SeatDesk seatDesk = new SeatDesk(airline, rulebook);
         return new Conductor(log, clock, airline, investigator, seatDesk, new Messages(),
-                bookingSystem, script, speed, new Caseworker(guard, model), new Caps());
+                bookingSystem, script, speed, new Caseworker(guard, model), new Caps(), rulebook);
     }
 
     private static void awaitFinished(AtomicInteger finished, int count) throws InterruptedException {

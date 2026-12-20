@@ -25,7 +25,7 @@ public final class Messages {
         }
     }
 
-    private record Issued(Plan plan, VisibleFacts visibleFacts) {
+    private record Issued(Plan plan, VisibleFacts visibleFacts, Message message) {
     }
 
     private final Map<String, Issued> lastByPassenger = new HashMap<>();
@@ -43,8 +43,14 @@ public final class Messages {
             return Optional.empty();
         }
         Message message = new Message(passenger.id(), plan.action(), template(passenger, plan), now, facts);
-        lastByPassenger.put(passenger.id(), new Issued(plan, visibleFacts));
+        lastByPassenger.put(passenger.id(), new Issued(plan, visibleFacts, message));
         return Optional.of(message);
+    }
+
+    /** The last message issued to this passenger in this run, if any. */
+    public Optional<Message> lastMessageOf(String passengerId) {
+        Issued issued = lastByPassenger.get(passengerId);
+        return issued == null ? Optional.empty() : Optional.of(issued.message());
     }
 
     private static boolean samePlan(Plan a, Plan b) {
@@ -64,6 +70,8 @@ public final class Messages {
                     + " is cancelled. Please wait at home and do not travel to the airport yet. " + next;
             case CANCELLED -> "Your flight " + passenger.flightNumber()
                     + " is cancelled and we could not find another seat. " + next;
+            case TRAVEL_LATER -> "You chose to travel later; your seat is released and we will send a new plan. "
+                    + next;
         };
     }
 }

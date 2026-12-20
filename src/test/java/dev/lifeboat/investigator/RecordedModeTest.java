@@ -232,7 +232,7 @@ class RecordedModeTest {
         assertThat(tomorrow.name()).isEqualTo(CaseworkerAction.RELEASE_SEAT);
         assertThat(tomorrow.sentence()).isNotBlank();
         assertThat(released.flagged()).isFalse();
-        assertThat(released.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
+        assertThat(released.plan().action()).isEqualTo(Plan.Action.TRAVEL_LATER);
         assertThat(seatDesk.seatBook().isHeld("NW-MAD-2")).isFalse();
         assertThat(steps).extracting(CaseworkerStep::model).containsOnly("recorded");
         assertThat(steps).extracting(CaseworkerStep::tool)

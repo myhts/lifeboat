@@ -161,7 +161,9 @@ class SseEndpointTest {
         assertThat(snapshot.path("plan").path("action").asString()).isEqualTo("COME");
         assertThat(snapshot.path("plan").path("seat").path("id").asString()).isNotBlank();
         assertThat(snapshot.path("stateCodes").isArray()).isTrue();
-        assertThat(snapshot.path("stateCodes")).isEmpty();
+        assertThat(snapshot.path("stateCodes")).hasSize(9000);
+        assertThat(snapshot.path("baselineStateCodes")).hasSize(9000);
+        assertThat(snapshot.path("scoreboard").path("with").path("travelledForNothing").isNumber()).isTrue();
         assertThat(snapshot.path("capReached").asBoolean()).isFalse();
         assertThat(snapshot.path("dailyCap").asInt()).isZero();
         assertThat(snapshot.path("capKind").isNull()).isTrue();

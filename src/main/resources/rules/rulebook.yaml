@@ -2,3 +2,7 @@
 # A passenger with no seat waits at home while the disruption is expected to last less than this many hours;
 # at or above it they are told the flight is cancelled.
 waitAtHomeBelowHours: 6
+# Sample amounts in pounds. A passenger on a grounded flight is owed the airline-at-fault amount when the
+# airline caused the disruption, and the other amount when it did not.
+owedWhenAirlineAtFault: 220
+owedWhenNotAtFault: 0

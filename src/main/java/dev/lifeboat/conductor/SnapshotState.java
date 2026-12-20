@@ -30,12 +30,17 @@ public final class SnapshotState {
     private Demo demo;
     private DisruptionFacts lastFacts;
     private Plan demoPlan;
+    private int demoOwed;
+    private List<Integer> stateCodes = List.of();
+    private List<Integer> baselineStateCodes = List.of();
+    private Map<String, Object> scoreboard = Map.of();
 
     /** Forgets everything for a fresh run. */
     synchronized void reset() {
         demo = null;
         lastFacts = null;
         demoPlan = null;
+        demoOwed = 0;
         chat.clear();
     }
 
@@ -55,8 +60,16 @@ public final class SnapshotState {
         this.demo = demo;
     }
 
-    synchronized void setPlan(Plan plan) {
+    synchronized void setPlan(Plan plan, int owed) {
         demoPlan = plan;
+        demoOwed = owed;
+    }
+
+    synchronized void setScoreboard(List<Integer> with, List<Integer> without,
+                                    Map<String, Object> numbers) {
+        stateCodes = List.copyOf(with);
+        baselineStateCodes = List.copyOf(without);
+        scoreboard = numbers;
     }
 
     synchronized void addChat(String role, String text, LocalDateTime at, boolean flagged) {
@@ -79,8 +92,10 @@ public final class SnapshotState {
                 : Map.of("id", current.id(), "name", current.name(), "flightNumber", current.flightNumber()));
         data.put("chat", List.copyOf(chat));
         Plan plan = demoPlan;
-        data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan));
-        data.put("stateCodes", List.of());
+        data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan, demoOwed));
+        data.put("stateCodes", stateCodes);
+        data.put("baselineStateCodes", baselineStateCodes);
+        data.put("scoreboard", scoreboard);
         Caps.Reached reached = caps.reached();
         data.put("capReached", reached != null);
         data.put("dailyCap", reached == null ? 0 : reached.limit());
