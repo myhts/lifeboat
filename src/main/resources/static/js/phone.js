@@ -80,7 +80,7 @@ export function applySnapshotChat(entries) {
   for (const entry of entries) {
     const id = demo ? demo.id : null;
     if (entry.role === 'passenger') addPassengerMessage(id, entry.text, entry.at);
-    else if (entry.role === 'caseworker') addCaseworkerMessage(id, entry.text, entry.at, false);
+    else if (entry.role === 'caseworker') addCaseworkerMessage(id, entry.text, entry.at, entry.flagged);
     else addAirlineMessage(id, entry.text, entry.at);
   }
 }

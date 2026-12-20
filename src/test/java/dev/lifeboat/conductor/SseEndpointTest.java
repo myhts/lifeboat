@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.lifeboat.Json;
 import dev.lifeboat.facts.DisruptionFacts;
+import dev.lifeboat.guard.Caps;
 import dev.lifeboat.model.AssistantTurn;
 import dev.lifeboat.model.ModelClient;
 import dev.lifeboat.model.ToolCall;
@@ -162,6 +163,8 @@ class SseEndpointTest {
         assertThat(snapshot.path("plan").path("seat").path("id").asString()).isNotBlank();
         assertThat(snapshot.path("stateCodes").isArray()).isTrue();
         assertThat(snapshot.path("stateCodes")).isEmpty();
+        assertThat(snapshot.path("capReached").asBoolean()).isFalse();
+        assertThat(snapshot.path("dailyCap").asInt()).isEqualTo(Caps.DAILY_CAP);
         List<String> chat = new ArrayList<>();
         for (JsonNode entry : snapshot.path("chat")) {
             chat.add(entry.path("role").asString() + ":" + entry.path("text").asString());
@@ -176,6 +179,64 @@ class SseEndpointTest {
         assertThat(lines.stream().filter(line -> line.contains("\"type\":\"replay.update\"")))
                 .noneMatch(line -> line.contains("u01") || line.contains("u02"));
         assertThat(lines.stream().filter(line -> line.contains("\"type\":\"investigator.step\""))).isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> chat(Map<String, Object> snapshot) {
+        return (List<Map<String, Object>>) snapshot.get("chat");
+    }
+
+    private static boolean hasCaseworkerChat(Map<String, Object> snapshot) {
+        return chat(snapshot).stream().anyMatch(entry -> "caseworker".equals(entry.get("role")));
+    }
+
+    private static List<DomainEvent> ofType(List<DomainEvent> events, String type) {
+        return events.stream().filter(event -> event.type().equals(type)).toList();
+    }
+
+    @Test
+    void aFlaggedCaseworkerSentenceCarriesItsFlagAndTimeInTheSnapshot() throws Exception {
+        List<DomainEvent> events = new ArrayList<>();
+        eventLog.subscribe(event -> {
+            synchronized (events) {
+                events.add(event);
+            }
+        });
+        conductor.onUpdate(update("u01", false));
+        conductor.onUpdate(update("u02", false));
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (conductor.snapshot().get("demo") == null && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        assertThat(conductor.snapshot().get("demo")).isNotNull();
+        assertThat(conductor.reply("I'm travelling with my mother in a wheelchair", "visitor-1")).isTrue();
+        long replyDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!hasCaseworkerChat(conductor.snapshot()) && System.nanoTime() < replyDeadline) {
+            Thread.sleep(10);
+        }
+
+        Map<String, Object> snapshot = conductor.snapshot();
+        Map<String, Object> passengerEntry = chat(snapshot).stream()
+                .filter(entry -> "passenger".equals(entry.get("role"))).findFirst().orElseThrow();
+        Map<String, Object> caseworkerEntry = chat(snapshot).stream()
+                .filter(entry -> "caseworker".equals(entry.get("role"))).findFirst().orElseThrow();
+        assertThat(passengerEntry.get("flagged")).isEqualTo(false);
+        assertThat(caseworkerEntry.get("flagged")).isEqualTo(true);
+
+        DomainEvent replyEvent;
+        DomainEvent actionEvent;
+        synchronized (events) {
+            replyEvent = ofType(events, "passenger.reply").getFirst();
+            actionEvent = ofType(events, "caseworker.action").getFirst();
+        }
+        assertThat(java.time.LocalDateTime.parse((String) passengerEntry.get("at")))
+                .isEqualTo(replyEvent.at());
+        assertThat(java.time.LocalDateTime.parse((String) caseworkerEntry.get("at")))
+                .isEqualTo(actionEvent.at());
+        assertThat(passengerEntry.get("at")).isEqualTo(
+                Json.MAPPER.readTree(Json.MAPPER.writeValueAsString(replyEvent)).path("at").asString());
+        assertThat(caseworkerEntry.get("at")).isEqualTo(
+                Json.MAPPER.readTree(Json.MAPPER.writeValueAsString(actionEvent)).path("at").asString());
     }
 
     @Test

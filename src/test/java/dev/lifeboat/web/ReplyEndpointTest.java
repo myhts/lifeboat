@@ -84,6 +84,42 @@ class ReplyEndpointTest {
     }
 
     @Test
+    void aReplyLongerThanTheBoxAllowsIsRefusedAndNothingIsLogged() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        List<DomainEvent> events = new ArrayList<>();
+        eventLog.subscribe(event -> {
+            synchronized (events) {
+                events.add(event);
+            }
+        });
+        HttpResponse<String> start = post(client, uri("/api/replay"), null, null);
+        assertThat(start.statusCode()).isEqualTo(202);
+        String cookie = start.headers().firstValue("Set-Cookie").orElse("").split(";")[0];
+        awaitEvents(events, event -> event.type().equals("replay.finished"));
+        assertThat(conductor.demo()).isPresent();
+        int eventsBefore;
+        synchronized (events) {
+            eventsBefore = events.size();
+        }
+
+        String tooLong = "a".repeat(ReplayController.MAX_REPLY_LENGTH + 1);
+        HttpResponse<String> refused = post(client, uri("/api/reply"),
+                "{\"text\":\"" + tooLong + "\"}", cookie);
+
+        assertThat(refused.statusCode()).isEqualTo(400);
+        Thread.sleep(200);
+        synchronized (events) {
+            assertThat(events).hasSize(eventsBefore);
+            assertThat(ofType(List.copyOf(events), "passenger.reply")).isEmpty();
+        }
+
+        String atLimit = "b".repeat(ReplayController.MAX_REPLY_LENGTH);
+        HttpResponse<String> accepted = post(client, uri("/api/reply"),
+                "{\"text\":\"" + atLimit + "\"}", cookie);
+        assertThat(accepted.statusCode()).isEqualTo(202);
+    }
+
+    @Test
     void thePageSetsAVisitorCookieWhenMissingAndReusesItWhenPresent() throws Exception {
         HttpClient client = HttpClient.newHttpClient();
 

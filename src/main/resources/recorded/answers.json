@@ -159,7 +159,7 @@
     "content" : "{\"groundedFlights\":[\"ZZ119\",\"ZZ135\",\"ZZ158\",\"ZZ123\",\"ZZ151\",\"ZZ127\",\"ZZ103\",\"ZZ143\"],\"expectedLengthMinutes\":360,\"lengthConfidence\":\"HIGH\",\"otherAirlinesHit\":false,\"ownSystemsWorking\":true,\"airlineAtFault\":false}",
     "toolCalls" : [ ]
   },
-  "reply/i can't travel before 4pm" : {
+  "reply/6fdf8809db544d3b" : {
     "content" : "I've moved you to the first flight after 16:00; your new seat is confirmed.",
     "toolCalls" : [ {
       "id" : "reply-1",
@@ -167,7 +167,7 @@
       "arguments" : "{\"after\":\"16:00\"}"
     } ]
   },
-  "reply/i'm travelling with my mother in a wheelchair" : {
+  "reply/1ecc94d525b21cfd" : {
     "content" : "I've flagged this for the duty manager; your plan is unchanged.",
     "toolCalls" : [ {
       "id" : "reply-2",
@@ -175,7 +175,7 @@
       "arguments" : "{}"
     } ]
   },
-  "reply/i can go tomorrow" : {
+  "reply/5182f4af8f32943a" : {
     "content" : "I've released your held seat; we'll let you know when we can rebook you.",
     "toolCalls" : [ {
       "id" : "reply-3",

@@ -1,6 +1,7 @@
 package dev.lifeboat.web;
 
 import dev.lifeboat.conductor.Conductor;
+import dev.lifeboat.conductor.SnapshotState;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,9 @@ class ReplayController {
 
     record ReplyRequest(String text) {
     }
+
+    /** Same limit as the reply box's maxlength, enforced here so a direct POST cannot send more. */
+    static final int MAX_REPLY_LENGTH = 500;
 
     private final Conductor conductor;
 
@@ -39,6 +43,9 @@ class ReplayController {
         if (text == null || text.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("status", "blank reply"));
         }
+        if (text.length() > MAX_REPLY_LENGTH) {
+            return ResponseEntity.badRequest().body(Map.of("status", "reply too long"));
+        }
         if (!conductor.reply(text.trim(), VisitorCookieFilter.visitorId(request))) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("status", "no demo passenger yet"));
         }
@@ -47,7 +54,7 @@ class ReplayController {
 
     /** The one demo passenger shown on the phone view, once chosen. */
     @GetMapping("/api/demo")
-    ResponseEntity<Conductor.Demo> demo() {
+    ResponseEntity<SnapshotState.Demo> demo() {
         return conductor.demo().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

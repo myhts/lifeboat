@@ -43,6 +43,21 @@ class EventLogTest {
     }
 
     @Test
+    void theStateUpdateRunsInsideTheLogLockBeforeTheEventIsDelivered() {
+        EventLog log = new EventLog();
+        StringBuilder state = new StringBuilder();
+        List<String> order = new ArrayList<>();
+        log.subscribe(event -> order.add("event:" + state));
+
+        log.append(AT, "message.issued", Map.of("text", "hello"), () -> {
+            state.append("updated");
+            order.add("state");
+        });
+
+        assertThat(order).containsExactly("state", "event:updated");
+    }
+
+    @Test
     void resetStartsTheLogAgainAtSeqOneForExistingSubscribers() {
         EventLog log = new EventLog();
         log.append(AT, "replay.update", Map.of("id", "u01"));

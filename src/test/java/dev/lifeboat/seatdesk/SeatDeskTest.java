@@ -139,19 +139,21 @@ class SeatDeskTest {
         Plan plan = desk.planFor(p1, facts(Duration.ofHours(4)), START);
 
         SeatDesk.Applied waitAtHome = desk.apply(p1,
-                new CaseworkerAction(CaseworkerAction.RELEASE_SEAT, java.util.Map.of(), "Released."),
+                CaseworkerAction.RELEASE_SEAT, java.util.Map.of(),
                 facts(Duration.ofHours(4)), START.plusMinutes(10));
 
         assertThat(waitAtHome.flagged()).isFalse();
         assertThat(waitAtHome.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
         assertThat(waitAtHome.plan().seat()).isNull();
+        assertThat(waitAtHome.released()).isEqualTo(plan.seat());
+        assertThat(waitAtHome.held()).isNull();
         assertThat(desk.seatBook().isHeld(plan.seat().id())).isFalse();
         assertThat(desk.seatBook().seatOf("P1")).isEmpty();
 
         Plan again = desk.planFor(p1, facts(Duration.ofHours(4)), START);
         assertThat(again.seat()).isNotNull();
         SeatDesk.Applied cancelled = desk.apply(p1,
-                new CaseworkerAction(CaseworkerAction.RELEASE_SEAT, java.util.Map.of(), "Released."),
+                CaseworkerAction.RELEASE_SEAT, java.util.Map.of(),
                 facts(Duration.ofHours(6)), START.plusMinutes(10));
         assertThat(cancelled.plan().action()).isEqualTo(Plan.Action.CANCELLED);
     }
@@ -165,32 +167,35 @@ class SeatDeskTest {
         desk.planFor(p1, facts(Duration.ofHours(4)), START);
 
         SeatDesk.Applied after = desk.apply(p1,
-                new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
-                        java.util.Map.of("after", "16:00"), "Moved."),
+                CaseworkerAction.REBOOK_TO_FLIGHT, java.util.Map.of("after", "16:00"),
                 facts(Duration.ofHours(4)), START.plusMinutes(10));
 
         assertThat(after.flagged()).isFalse();
         assertThat(after.plan().seat().id()).isEqualTo("NW-DUB-2");
         assertThat(after.plan().seat().departure()).isEqualTo(LocalDateTime.of(2027, 3, 1, 17, 0));
+        assertThat(after.released().id()).isEqualTo("NW-DUB-1");
+        assertThat(after.held().id()).isEqualTo("NW-DUB-2");
         assertThat(desk.seatBook().isHeld("NW-DUB-1")).isFalse();
         assertThat(desk.seatBook().isHeld("NW-DUB-2")).isTrue();
 
         SeatDesk.Applied named = desk.apply(p1,
-                new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
-                        java.util.Map.of("seatId", "NW-DUB-3"), "Moved."),
+                CaseworkerAction.REBOOK_TO_FLIGHT, java.util.Map.of("seatId", "NW-DUB-3"),
                 facts(Duration.ofHours(4)), START.plusMinutes(20));
 
         assertThat(named.flagged()).isFalse();
         assertThat(named.plan().seat().id()).isEqualTo("NW-DUB-3");
+        assertThat(named.released().id()).isEqualTo("NW-DUB-2");
+        assertThat(named.held().id()).isEqualTo("NW-DUB-3");
         assertThat(desk.seatBook().isHeld("NW-DUB-2")).isFalse();
         assertThat(desk.seatBook().isHeld("NW-DUB-3")).isTrue();
 
         SeatDesk.Applied invented = desk.apply(p1,
-                new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
-                        java.util.Map.of("seatId", "NW-DUB-9"), "Moved."),
+                CaseworkerAction.REBOOK_TO_FLIGHT, java.util.Map.of("seatId", "NW-DUB-9"),
                 facts(Duration.ofHours(4)), START.plusMinutes(30));
 
         assertThat(invented.flagged()).isTrue();
+        assertThat(invented.released()).isNull();
+        assertThat(invented.held()).isNull();
         assertThat(invented.plan().seat().id()).isEqualTo("NW-DUB-3");
     }
 

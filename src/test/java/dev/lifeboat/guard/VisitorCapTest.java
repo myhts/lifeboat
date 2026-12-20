@@ -147,6 +147,16 @@ class VisitorCapTest {
     }
 
     @Test
+    void dailyCapReachedSurvivesUntilTheWallClockDayChanges() {
+        assertThat(caps.dailyCapReached()).isFalse();
+        exhaustDay(0);
+        assertThat(caps.dailyCapReached()).isTrue();
+
+        wallClock.advance(Duration.ofDays(1));
+        assertThat(caps.dailyCapReached()).isFalse();
+    }
+
+    @Test
     void recordedModeDoesNotCountAgainstTheCaps() {
         RecordedModelClient recordedOnly = new RecordedModelClient(
                 Map.of("reply/hello", AssistantTurn.text("recorded")));

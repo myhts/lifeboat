@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -73,7 +74,7 @@ class PlaceTest {
                 "I've flagged this for the duty manager; your plan is unchanged.",
                 "I'm travelling with my mother in a wheelchair");
         Plan planBefore = desk.planOf("P1").orElseThrow();
-        SeatDesk.Applied applied = desk.apply(CLAIMANT, action, FACTS, NEXT);
+        SeatDesk.Applied applied = desk.apply(CLAIMANT, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(applied.flagged()).isTrue();
         assertThat(applied.plan()).isEqualTo(planBefore);
@@ -100,7 +101,7 @@ class PlaceTest {
 
         CaseworkerAction action = reply(clock, desk, CLAIMANT, CaseworkerAction.HOLD_SEAT,
                 "I've held you a seat.", "Please hold me a seat");
-        SeatDesk.Applied applied = desk.apply(CLAIMANT, action, FACTS, NEXT);
+        SeatDesk.Applied applied = desk.apply(CLAIMANT, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(applied.flagged()).isTrue();
         assertThat(applied.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
@@ -116,12 +117,50 @@ class PlaceTest {
 
         CaseworkerAction action = reply(clock, desk, CLAIMANT, CaseworkerAction.RELEASE_SEAT,
                 "I've released your held seat.", "I can go tomorrow");
-        SeatDesk.Applied applied = desk.apply(CLAIMANT, action, FACTS, NEXT);
+        SeatDesk.Applied applied = desk.apply(CLAIMANT, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(applied.flagged()).isFalse();
         assertThat(applied.plan().action()).isEqualTo(Plan.Action.WAIT_AT_HOME);
         assertThat(applied.plan().seat()).isNull();
         assertThat(desk.seatBook().seatOf("P1")).isEmpty();
         assertThat(desk.seatBook().isHeld(before.seat().id())).isFalse();
+    }
+
+    @Test
+    void aRebookCannotMoveThePassengerToAnEarlierSeat() {
+        Flight late = new Flight("ZZ2", "MAN", "DUB",
+                LocalDateTime.of(2027, 3, 1, 18, 0), LocalDateTime.of(2027, 3, 1, 19, 0), 10, false);
+        SeatDesk desk = new SeatDesk(new Airline(List.of(GROUNDED, late), List.of(CLAIMANT)), RULEBOOK);
+        Plan held = desk.planFor(CLAIMANT, FACTS, NEXT);
+        assertThat(held.seat().id()).isEqualTo("ZZ2-1");
+        assertThat(held.seat().departure()).isEqualTo(LocalDateTime.of(2027, 3, 1, 18, 0));
+        assertThat(desk.options(CLAIMANT)).anyMatch(seat -> seat.id().equals("NW-DUB-1")
+                && seat.departure().isBefore(held.seat().departure()));
+
+        CaseworkerAction byTime = new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
+                Map.of("after", "14:00"), "Moved.");
+        SeatDesk.Applied earlierTime =
+                desk.apply(CLAIMANT, byTime.name(), byTime.arguments(), FACTS, NEXT);
+
+        assertThat(earlierTime.flagged()).isTrue();
+        assertThat(earlierTime.released()).isNull();
+        assertThat(earlierTime.held()).isNull();
+        assertThat(earlierTime.plan()).isEqualTo(held);
+        assertThat(desk.planOf("P1")).contains(held);
+        assertThat(desk.seatBook().seatOf("P1")).contains(held.seat());
+        assertThat(desk.seatBook().isHeld("NW-DUB-1")).isFalse();
+
+        CaseworkerAction bySeat = new CaseworkerAction(CaseworkerAction.REBOOK_TO_FLIGHT,
+                Map.of("seatId", "NW-DUB-1"), "Moved.");
+        SeatDesk.Applied earlierSeat =
+                desk.apply(CLAIMANT, bySeat.name(), bySeat.arguments(), FACTS, NEXT);
+
+        assertThat(earlierSeat.flagged()).isTrue();
+        assertThat(earlierSeat.released()).isNull();
+        assertThat(earlierSeat.held()).isNull();
+        assertThat(earlierSeat.plan()).isEqualTo(held);
+        assertThat(desk.planOf("P1")).contains(held);
+        assertThat(desk.seatBook().seatOf("P1")).contains(held.seat());
+        assertThat(desk.seatBook().isHeld("NW-DUB-1")).isFalse();
     }
 }

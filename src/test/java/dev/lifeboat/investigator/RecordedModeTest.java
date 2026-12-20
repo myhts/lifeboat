@@ -207,17 +207,17 @@ class RecordedModeTest {
         CaseworkerAction need = caseworker.handle(new CaseworkerContext(
                 passenger, plan, seatDesk.options(passenger), facts, "I can't travel before 4pm"),
                 "visitor-1", steps::add);
-        SeatDesk.Applied moved = seatDesk.apply(passenger, need, facts, next);
+        SeatDesk.Applied moved = seatDesk.apply(passenger, need.name(), need.arguments(), facts, next);
 
         CaseworkerAction claim = caseworker.handle(new CaseworkerContext(
                 passenger, moved.plan(), seatDesk.options(passenger), facts,
                 "I'm travelling with my mother in a wheelchair"), "visitor-1", steps::add);
-        SeatDesk.Applied flagged = seatDesk.apply(passenger, claim, facts, next);
+        SeatDesk.Applied flagged = seatDesk.apply(passenger, claim.name(), claim.arguments(), facts, next);
 
         CaseworkerAction tomorrow = caseworker.handle(new CaseworkerContext(
                 passenger, flagged.plan(), seatDesk.options(passenger), facts, "I can go tomorrow"),
                 "visitor-1", steps::add);
-        SeatDesk.Applied released = seatDesk.apply(passenger, tomorrow, facts, next);
+        SeatDesk.Applied released = seatDesk.apply(passenger, tomorrow.name(), tomorrow.arguments(), facts, next);
 
         assertThat(httpCalls.get()).isZero();
         assertThat(need.name()).isEqualTo(CaseworkerAction.REBOOK_TO_FLIGHT);

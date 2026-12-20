@@ -23,7 +23,13 @@ function factsDetail(data) {
 }
 
 function handleSnapshot(snapshot) {
+  resetTimeline();
+  resetOps();
+  resetPhone();
+  resetPlan();
+  resetScoreboard();
   if (snapshot.at) advanceClock(snapshot.at);
+  if (snapshot.capReached) showCapNotice(snapshot.dailyCap);
   if (snapshot.facts) addOps(time(snapshot.at), 'Facts updated', factsDetail(snapshot.facts));
   if (snapshot.demo) setDemo(snapshot.demo);
   applySnapshotChat(snapshot.chat);

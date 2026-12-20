@@ -75,6 +75,15 @@ class RecordedReplayTest {
         assertThat(messages).hasSize(1);
         assertThat(messages.getFirst().at()).isEqualTo(script.start().plusSeconds(600));
         assertThat(messages.getFirst().data().get("text").toString()).contains("come to the airport");
+
+        @SuppressWarnings("unchecked")
+        List<java.util.Map<String, Object>> chat =
+                (List<java.util.Map<String, Object>>) conductor.snapshot().get("chat");
+        java.util.Map<String, Object> airline = chat.stream()
+                .filter(entry -> "airline".equals(entry.get("role"))).findFirst().orElseThrow();
+        assertThat(java.time.LocalDateTime.parse((String) airline.get("at")))
+                .isEqualTo(messages.getFirst().at());
+        assertThat(airline.get("flagged")).isEqualTo(false);
     }
 
     @Test

@@ -14,16 +14,11 @@ import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayPlayer;
 import dev.lifeboat.replay.ReplayScript;
 import dev.lifeboat.replay.ReplayUpdate;
-import dev.lifeboat.seatdesk.Seat;
-import dev.lifeboat.seatdesk.Message;
 import dev.lifeboat.seatdesk.Messages;
 import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.SeatDesk;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -43,10 +38,6 @@ public final class Conductor {
 
     private static final Logger LOG = LoggerFactory.getLogger(Conductor.class);
 
-    /** What the phone view shows for the one demo passenger. */
-    public record Demo(String id, String name, String flightNumber, String message, LocalDateTime messageAt) {
-    }
-
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "conductor");
         thread.setDaemon(true);
@@ -64,17 +55,14 @@ public final class Conductor {
     private final DemoSelector demoSelector;
     private final double speed;
     private final Caseworker caseworker;
+    private final Caps caps;
+    private final SnapshotState state = new SnapshotState();
     private final AtomicBoolean running = new AtomicBoolean();
     private final Set<String> loggedSeats = new HashSet<>();
-    private final Object stateLock = new Object();
-    private final List<Map<String, Object>> chat = new ArrayList<>();
 
     private boolean takeover;
     private ReplayUpdate lastUpdate;
     private String runVisitor = "anonymous";
-    private volatile Demo demo;
-    private volatile DisruptionFacts lastFacts;
-    private volatile Plan demoPlan;
 
     public Conductor(EventLog log, ReplayClock clock, Airline airline, Investigator investigator,
                      SeatDesk seatDesk, Messages messages, FakeBookingSystem bookingSystem,
@@ -91,6 +79,7 @@ public final class Conductor {
         this.demoSelector = new DemoSelector(airline, seatDesk);
         this.speed = speed;
         this.caseworker = caseworker;
+        this.caps = caps;
         caps.onDailyCap(() -> log.append(clock.now(), "cap.reached", Map.of("dailyCap", Caps.DAILY_CAP)));
     }
 
@@ -142,41 +131,23 @@ public final class Conductor {
         messages.reset();
         takeover = false;
         lastUpdate = null;
-        demo = null;
-        lastFacts = null;
-        demoPlan = null;
+        state.reset();
         loggedSeats.clear();
-        synchronized (stateLock) {
-            chat.clear();
-        }
         log.append(clock.now(), "run.started", Map.of());
     }
 
-    public Optional<Demo> demo() {
-        return Optional.ofNullable(demo);
+    public Optional<SnapshotState.Demo> demo() {
+        return state.demo();
     }
 
-    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, state codes. */
+    /** The one snapshot a page gets when it connects: facts, demo identity and chat, plan card, caps, state codes. */
     public Map<String, Object> snapshot() {
-        synchronized (stateLock) {
-            Map<String, Object> data = new LinkedHashMap<>();
-            data.put("at", clock.now().toString());
-            DisruptionFacts facts = lastFacts;
-            data.put("facts", facts == null ? null : DomainEvent.factsUpdated(facts));
-            Demo current = demo;
-            data.put("demo", current == null ? null
-                    : Map.of("id", current.id(), "name", current.name(), "flightNumber", current.flightNumber()));
-            data.put("chat", List.copyOf(chat));
-            Plan plan = demoPlan;
-            data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan));
-            data.put("stateCodes", List.of());
-            return data;
-        }
+        return state.snapshot(clock, caps);
     }
 
     /** Queues a passenger reply on the Conductor's one thread; false when there is no demo passenger yet. */
     public boolean reply(String text, String visitorId) {
-        if (text == null || text.isBlank() || demo == null) {
+        if (text == null || text.isBlank() || state.currentDemo() == null) {
             return false;
         }
         String message = text.trim();
@@ -223,47 +194,44 @@ public final class Conductor {
     private void investigateAndPlan(ReplayUpdate update) {
         DisruptionFacts facts = investigator.investigate(update, investigator.facts(), runVisitor,
                 step -> log.append(clock.now(), "investigator.step", DomainEvent.investigatorStep(step)));
-        lastFacts = facts;
-        log.append(clock.now(), "facts.updated", DomainEvent.factsUpdated(facts));
+        log.append(clock.now(), "facts.updated", DomainEvent.factsUpdated(facts),
+                () -> state.setFacts(facts));
         if (facts.groundedFlights().isEmpty()) {
             return;
         }
-        if (demo == null) {
+        if (state.currentDemo() == null) {
             demoSelector.select(facts).ifPresent(passenger -> {
-                demo = new Demo(passenger.id(), passenger.name(), passenger.flightNumber(), null, null);
-                log.append(clock.now(), "demo.passenger", DomainEvent.demoPassenger(passenger));
+                SnapshotState.Demo selected = new SnapshotState.Demo(
+                        passenger.id(), passenger.name(), passenger.flightNumber(), null, null);
+                log.append(clock.now(), "demo.passenger", DomainEvent.demoPassenger(passenger),
+                        () -> state.setDemo(selected));
             });
         }
-        if (demo == null) {
+        SnapshotState.Demo current = state.currentDemo();
+        if (current == null) {
             return;
         }
-        Passenger passenger = airline.passenger(demo.id()).orElseThrow();
+        Passenger passenger = airline.passenger(current.id()).orElseThrow();
         if (!facts.groundedFlights().contains(passenger.flightNumber())) {
             return;
         }
         Plan plan = seatDesk.planFor(passenger, facts, nextUpdateAfter(update.id()));
-        demoPlan = plan;
         if (plan.seat() != null && loggedSeats.add(plan.seat().id())) {
             log.append(clock.now(), "seat.held", DomainEvent.seatHeld(passenger, plan.seat()));
         }
-        log.append(clock.now(), "plan.updated", DomainEvent.planUpdated(plan));
-        Optional<Message> message = messages.issue(passenger, plan, facts, clock.now());
-        message.ifPresent(m -> {
-            demo = new Demo(passenger.id(), passenger.name(), passenger.flightNumber(), m.text(), m.issuedAt());
-            addChat("airline", m.text(), m.issuedAt());
-            log.append(clock.now(), "message.issued", DomainEvent.messageIssued(m));
-        });
+        log.append(clock.now(), "plan.updated", DomainEvent.planUpdated(plan), () -> state.setPlan(plan));
+        issueMessage(passenger, plan, facts);
     }
 
     private void handleReply(String text, String visitorId) {
-        Demo current = demo;
+        SnapshotState.Demo current = state.currentDemo();
         if (current == null) {
             return;
         }
         Passenger passenger = airline.passenger(current.id()).orElseThrow();
         LocalDateTime now = clock.now();
-        log.append(now, "passenger.reply", DomainEvent.passengerReply(passenger.id(), text));
-        addChat("passenger", text, now);
+        log.append(now, "passenger.reply", DomainEvent.passengerReply(passenger.id(), text),
+                () -> state.addChat("passenger", text, now, false));
 
         DisruptionFacts facts = investigator.facts();
         Plan planBefore = seatDesk.planOf(passenger.id())
@@ -272,32 +240,38 @@ public final class Conductor {
                 passenger, planBefore, seatDesk.options(passenger), facts, text);
         CaseworkerAction action = caseworker.handle(context, visitorId,
                 step -> log.append(clock.now(), "caseworker.step", DomainEvent.caseworkerStep(step)));
-        SeatDesk.Applied applied = seatDesk.apply(passenger, action, facts, nextUpdateAfter());
-        log.append(clock.now(), "caseworker.action",
-                DomainEvent.caseworkerAction(passenger.id(), action, applied.flagged()));
-        addChat("caseworker", action.sentence(), clock.now());
+        SeatDesk.Applied applied = seatDesk.apply(passenger, action.name(), action.arguments(), facts,
+                nextUpdateAfter());
+        LocalDateTime actionAt = clock.now();
+        log.append(actionAt, "caseworker.action",
+                DomainEvent.caseworkerAction(passenger.id(), action, applied.flagged()),
+                () -> state.addChat("caseworker", action.sentence(), actionAt, applied.flagged()));
 
+        if (applied.released() != null) {
+            log.append(clock.now(), "seat.released", DomainEvent.seatReleased(passenger, applied.released()));
+        }
+        if (applied.held() != null) {
+            loggedSeats.add(applied.held().id());
+            log.append(clock.now(), "seat.held", DomainEvent.seatHeld(passenger, applied.held()));
+        }
         Plan after = applied.plan();
         if (!samePlan(planBefore, after)) {
-            Seat beforeSeat = planBefore.seat();
-            Seat afterSeat = after.seat();
-            if (beforeSeat != null && (afterSeat == null || !afterSeat.id().equals(beforeSeat.id()))) {
-                log.append(clock.now(), "seat.released", DomainEvent.seatReleased(passenger, beforeSeat));
-            }
-            if (afterSeat != null && (beforeSeat == null || !afterSeat.id().equals(beforeSeat.id()))) {
-                loggedSeats.add(afterSeat.id());
-                log.append(clock.now(), "seat.held", DomainEvent.seatHeld(passenger, afterSeat));
-            }
-            demoPlan = after;
-            log.append(clock.now(), "plan.updated", DomainEvent.planUpdated(after));
-            Optional<Message> message = messages.issue(passenger, after, facts, clock.now());
-            message.ifPresent(m -> {
-                demo = new Demo(passenger.id(), passenger.name(), passenger.flightNumber(),
-                        m.text(), m.issuedAt());
-                addChat("airline", m.text(), m.issuedAt());
-                log.append(clock.now(), "message.issued", DomainEvent.messageIssued(m));
-            });
+            log.append(clock.now(), "plan.updated", DomainEvent.planUpdated(after), () -> state.setPlan(after));
+            issueMessage(passenger, after, facts);
         }
+    }
+
+    /** Issues the passenger's next message, if the plan or a visible fact changed, and logs it with its bubble. */
+    private void issueMessage(Passenger passenger, Plan plan, DisruptionFacts facts) {
+        LocalDateTime now = clock.now();
+        messages.issue(passenger, plan, facts, now).ifPresent(message -> {
+            SnapshotState.Demo updated = new SnapshotState.Demo(
+                    passenger.id(), passenger.name(), passenger.flightNumber(), message.text(), message.issuedAt());
+            log.append(now, "message.issued", DomainEvent.messageIssued(message), () -> {
+                state.setDemo(updated);
+                state.addChat("airline", message.text(), message.issuedAt(), false);
+            });
+        });
     }
 
     private static boolean samePlan(Plan a, Plan b) {
@@ -310,12 +284,6 @@ public final class Conductor {
 
     private LocalDateTime nextUpdateAfter(String updateId) {
         return updateId == null ? null : script.nextUpdateAfter(updateId);
-    }
-
-    private void addChat(String role, String text, LocalDateTime at) {
-        synchronized (stateLock) {
-            chat.add(Map.of("role", role, "text", text, "at", at.toString()));
-        }
     }
 
     private void submit(String task, Runnable work) {

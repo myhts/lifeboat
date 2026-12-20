@@ -3,7 +3,6 @@ package dev.lifeboat.seatdesk;
 import dev.lifeboat.airline.Airline;
 import dev.lifeboat.airline.Flight;
 import dev.lifeboat.airline.Passenger;
-import dev.lifeboat.caseworker.CaseworkerAction;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.rules.Rulebook;
 import java.time.LocalDateTime;
@@ -24,8 +23,11 @@ import java.util.Optional;
  */
 public final class SeatDesk {
 
-    /** What the Seat desk did with one Caseworker action: the plan afterwards, and whether it went to the duty manager. */
-    public record Applied(Plan plan, boolean flagged) {
+    /**
+     * What the Seat desk did with one Caseworker action: the plan afterwards, whether it went to the duty manager,
+     * and the seat it released or held (either null when that did not change).
+     */
+    public record Applied(Plan plan, boolean flagged, Seat released, Seat held) {
     }
 
     private record Partner(String name, String code) {
@@ -121,51 +123,53 @@ public final class SeatDesk {
                 .toList();
     }
 
-    /** Applies one Caseworker action to one passenger's plan; words never move a passenger forward. */
-    public Applied apply(Passenger passenger, CaseworkerAction action, DisruptionFacts facts,
-                         LocalDateTime nextUpdateAt) {
+    /** Applies one Caseworker action name and its arguments to one passenger's plan; words never move a passenger forward. */
+    public Applied apply(Passenger passenger, String action, Map<String, Object> arguments,
+                         DisruptionFacts facts, LocalDateTime nextUpdateAt) {
         Plan current = planOf(passenger.id())
                 .orElseGet(() -> planFor(passenger, facts, nextUpdateAt));
-        return switch (action.name()) {
-            case CaseworkerAction.KEEP_PLAN, CaseworkerAction.SEND_MESSAGE -> new Applied(current, false);
-            case CaseworkerAction.HOLD_SEAT -> seatBook.seatOf(passenger.id()).isPresent()
-                    ? new Applied(current, false)
-                    : new Applied(current, true);
-            case CaseworkerAction.RELEASE_SEAT -> release(passenger, current, facts, nextUpdateAt);
-            case CaseworkerAction.REBOOK_TO_FLIGHT ->
-                    rebook(passenger, current, action.arguments(), nextUpdateAt);
-            case CaseworkerAction.FLAG_FOR_HELP -> new Applied(current, true);
-            default -> new Applied(current, true);
+        Map<String, Object> args = arguments == null ? Map.of() : arguments;
+        return switch (action) {
+            case "keep_plan", "send_message" -> new Applied(current, false, null, null);
+            case "hold_seat" -> new Applied(current, seatBook.seatOf(passenger.id()).isEmpty(), null, null);
+            case "release_seat" -> release(passenger, current, facts, nextUpdateAt);
+            case "rebook_to_flight" -> rebook(passenger, current, args, nextUpdateAt);
+            default -> new Applied(current, true, null, null);
         };
     }
 
     private Applied release(Passenger passenger, Plan current, DisruptionFacts facts, LocalDateTime nextUpdateAt) {
-        if (seatBook.release(passenger.id()).isEmpty()) {
-            return new Applied(current, false);
+        Optional<Seat> released = seatBook.release(passenger.id());
+        if (released.isEmpty()) {
+            return new Applied(current, false, null, null);
         }
-        return new Applied(remember(noSeatPlan(passenger, facts, nextUpdateAt)), false);
+        return new Applied(remember(noSeatPlan(passenger, facts, nextUpdateAt)), false, released.get(), null);
     }
 
     private Applied rebook(Passenger passenger, Plan current, Map<String, Object> arguments,
                            LocalDateTime nextUpdateAt) {
         Optional<Seat> held = seatBook.seatOf(passenger.id());
         if (held.isEmpty()) {
-            return new Applied(current, true);
+            return new Applied(current, true, null, null);
         }
         Optional<Seat> target = target(passenger, arguments);
         if (target.isEmpty()) {
-            return new Applied(current, true);
+            return new Applied(current, true, null, null);
         }
         Seat seat = target.get();
         if (seat.id().equals(held.get().id())) {
-            return new Applied(current, false);
+            return new Applied(current, false, null, null);
+        }
+        if (seat.departure().isBefore(held.get().departure())) {
+            return new Applied(current, true, null, null);
         }
         seatBook.release(passenger.id());
         if (!seatBook.hold(seat, passenger.id())) {
             seatBook.hold(held.get(), passenger.id());
-            return new Applied(current, true);
+            return new Applied(current, true, null, null);
         }
-        return new Applied(remember(new Plan(passenger.id(), Plan.Action.COME, seat, nextUpdateAt)), false);
+        return new Applied(remember(new Plan(passenger.id(), Plan.Action.COME, seat, nextUpdateAt)), false,
+                held.get(), seat);
     }
 
     private Optional<Seat> target(Passenger passenger, Map<String, Object> arguments) {

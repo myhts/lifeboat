@@ -1,6 +1,7 @@
 package dev.lifeboat.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.lifeboat.Json;
 import dev.lifeboat.investigator.Investigator;
@@ -69,5 +70,20 @@ class FireworksModelClientTest {
         assertThat(function.path("description").asString()).isEqualTo("Move to a later seat.");
         assertThat(function.path("parameters").path("properties").path("after").path("type").asString())
                 .isEqualTo("string");
+    }
+
+    @Test
+    void aTruncatedAnswerIsAFailedAnswer() {
+        String truncated = "{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":"
+                + "\"I've moved you to the first flight after 16:00\",\"tool_calls\":[{\"id\":\"c1\","
+                + "\"type\":\"function\",\"function\":{\"name\":\"rebook_to_flight\","
+                + "\"arguments\":\"{\\\"after\\\":\\\"16:00\\\"}\"}}]}}]}";
+        FireworksModelClient client = new FireworksModelClient(
+                "the-key", (url, key, body) -> truncated, false, Path.of("unused"));
+
+        assertThatThrownBy(() -> client.complete(new ModelRequest("reply/1",
+                List.of(ChatMessage.user("I can't travel before 4pm.")), Investigator.TOOLS)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("length");
     }
 }

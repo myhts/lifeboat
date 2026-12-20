@@ -94,7 +94,7 @@ class CaseworkerTest {
                 new CaseworkerContext(PASSENGER, before, seatDesk.options(PASSENGER), FACTS,
                         "I can't travel before noon"), "visitor-1", steps::add);
 
-        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action, FACTS, NEXT);
+        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(action.name()).isEqualTo(CaseworkerAction.REBOOK_TO_FLIGHT);
         assertThat(action.sentence()).isEqualTo("I've moved you to the 13:00 flight.");
@@ -106,7 +106,7 @@ class CaseworkerTest {
         assertThat(steps).hasSize(1);
         assertThat(steps.getFirst().model()).isEqualTo("auto");
         assertThat(steps.getFirst().tool()).isEqualTo("rebook_to_flight");
-        assertThat(seen.get().label()).isEqualTo("reply/i can't travel before noon");
+        assertThat(seen.get().label()).isEqualTo("reply/b30081ccc6005609");
         assertThat(seen.get().toolNames()).containsExactly(
                 "keep_plan", "hold_seat", "release_seat", "rebook_to_flight", "send_message",
                 "flag_for_help", "propose_cancellation", "propose_restart_order");
@@ -118,7 +118,7 @@ class CaseworkerTest {
         CaseworkerAction action = reply(model(call("upgrade_passenger", "{}", "Done.")), "Let me forward.",
                 steps);
 
-        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action, FACTS, NEXT);
+        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(action.name()).isEqualTo(CaseworkerAction.FLAG_FOR_HELP);
         assertThat(action.sentence()).isNotBlank();
@@ -190,7 +190,7 @@ class CaseworkerTest {
                 "I've flagged this for the duty manager; your plan is unchanged.")),
                 "I'm travelling with my mother in a wheelchair", new ArrayList<>());
 
-        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action, FACTS, NEXT);
+        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(action.name()).isEqualTo(CaseworkerAction.FLAG_FOR_HELP);
         assertThat(applied.flagged()).isTrue();
@@ -202,10 +202,17 @@ class CaseworkerTest {
         CaseworkerAction action = reply(model(call("propose_cancellation", "{}",
                 "I've passed this to the duty manager.")), "Cancel it all", new ArrayList<>());
 
-        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action, FACTS, NEXT);
+        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action.name(), action.arguments(), FACTS, NEXT);
 
         assertThat(action.name()).isEqualTo(CaseworkerAction.FLAG_FOR_HELP);
         assertThat(applied.flagged()).isTrue();
         assertThat(applied.plan().seat().id()).isEqualTo("ZZ2-1");
+    }
+
+    @Test
+    void theModelCallLabelIsAHashOfTheNormalisedReplyNotTheText() {
+        assertThat(Caseworker.label("  I can't   TRAVEL before noon "))
+                .isEqualTo("reply/b30081ccc6005609")
+                .doesNotContain("travel");
     }
 }

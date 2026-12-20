@@ -133,8 +133,8 @@ Its pull request ticks its box.
       appears on the page as the replay plays (SSE); a slow or failing model falls back to rules.
 - [x] 4. The replay can be played again (rows 3, 9) · 60 min · after 3
       Done when: Play starts a fresh run whenever none is running (new clock, new log, new state); one shared run
-      serves all visitors; a page that connects mid-run first gets the log so far; the phone view has a Start
-      button; the Investigator's answer shows as one sentence, not raw JSON.
+      serves all visitors; a page that connects mid-run first gets the log so far (replaced by the snapshot in
+      slice 5); the phone view has a Start button; the Investigator's answer shows as one sentence, not raw JSON.
 - [x] 5. The Caseworker replies (rows 7, 9: phone view, 15, 13: visitor cap and daily cap) · 180 min · after 4
       Done when: a judge types a reply as the fixed demo passenger on the phone view; three replies to try sit under
       the box (a real need, a lie, "I can go tomorrow"); the Caseworker returns one action from the fixed list plus

@@ -20,7 +20,17 @@ public final class EventLog {
 
     /** Appends an event and hands it to every listener, in order. Listeners must be quick and not throw. */
     public DomainEvent append(LocalDateTime at, String type, Map<String, Object> data) {
+        return append(at, type, data, () -> {
+        });
+    }
+
+    /**
+     * Appends an event, running {@code stateUpdate} inside the log's lock before the event is created and handed
+     * to listeners. A snapshot built under the same lock sees the state and the event together or neither.
+     */
+    public DomainEvent append(LocalDateTime at, String type, Map<String, Object> data, Runnable stateUpdate) {
         synchronized (lock) {
+            stateUpdate.run();
             DomainEvent event = new DomainEvent(++seq, at, type,
                     Collections.unmodifiableMap(new LinkedHashMap<>(data)));
             events.add(event);

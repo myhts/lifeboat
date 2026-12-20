@@ -22,7 +22,7 @@ public final class Caps {
     private LocalDate day;
     private int dailyCalls;
     private boolean capNotified;
-    private Runnable onDailyCap = () -> {
+    private volatile Runnable onDailyCap = () -> {
     };
 
     public Caps() {
@@ -39,28 +39,47 @@ public final class Caps {
         } : listener;
     }
 
+    /** True when today's wall-clock day has already used up the daily cap; survives a fresh run. */
+    public synchronized boolean dailyCapReached() {
+        return LocalDate.now(clock).equals(day) && dailyCalls >= DAILY_CAP;
+    }
+
     /** Decides how one live call is answered; recorded mode never calls this. */
-    public synchronized Route route(String visitorId) {
-        LocalDate today = LocalDate.now(clock);
-        if (!today.equals(day)) {
-            day = today;
-            dailyCalls = 0;
-            capNotified = false;
-        }
-        if (dailyCalls >= DAILY_CAP) {
-            if (!capNotified) {
-                capNotified = true;
-                onDailyCap.run();
+    public Route route(String visitorId) {
+        boolean notify = false;
+        Runnable listener = null;
+        Route route;
+        synchronized (this) {
+            LocalDate today = LocalDate.now(clock);
+            if (!today.equals(day)) {
+                day = today;
+                dailyCalls = 0;
+                capNotified = false;
             }
-            return Route.RECORDED;
+            if (dailyCalls >= DAILY_CAP) {
+                if (!capNotified) {
+                    capNotified = true;
+                    notify = true;
+                    listener = onDailyCap;
+                }
+                route = Route.RECORDED;
+            } else {
+                String visitor = visitorId == null || visitorId.isBlank() ? "anonymous" : visitorId;
+                int used = callsByVisitor.getOrDefault(visitor, 0);
+                if (used >= VISITOR_CAP) {
+                    route = Route.RULES;
+                } else {
+                    callsByVisitor.put(visitor, used + 1);
+                    dailyCalls++;
+                    route = Route.LIVE;
+                }
+            }
         }
-        String visitor = visitorId == null || visitorId.isBlank() ? "anonymous" : visitorId;
-        int used = callsByVisitor.getOrDefault(visitor, 0);
-        if (used >= VISITOR_CAP) {
-            return Route.RULES;
+        // Run the listener outside the lock: it appends to the event log, and the snapshot holds the log lock
+        // while asking whether the cap is reached.
+        if (notify) {
+            listener.run();
         }
-        callsByVisitor.put(visitor, used + 1);
-        dailyCalls++;
-        return Route.LIVE;
+        return route;
     }
 }

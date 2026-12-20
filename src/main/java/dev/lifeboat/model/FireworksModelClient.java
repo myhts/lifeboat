@@ -128,7 +128,11 @@ public final class FireworksModelClient implements ModelClient {
     }
 
     private static AssistantTurn parse(String response) {
-        JsonNode message = Json.MAPPER.readTree(response).path("choices").path(0).path("message");
+        JsonNode choice = Json.MAPPER.readTree(response).path("choices").path(0);
+        if ("length".equals(choice.path("finish_reason").asString(""))) {
+            throw new IllegalStateException("Model answer was truncated (finish_reason=length)");
+        }
+        JsonNode message = choice.path("message");
         List<ToolCall> calls = new ArrayList<>();
         for (JsonNode call : message.path("tool_calls")) {
             JsonNode function = call.path("function");

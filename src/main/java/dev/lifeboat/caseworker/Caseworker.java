@@ -12,9 +12,13 @@ import dev.lifeboat.model.Tool;
 import dev.lifeboat.model.ToolCall;
 import dev.lifeboat.seatdesk.Plan;
 import dev.lifeboat.seatdesk.Seat;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -118,9 +122,19 @@ public final class Caseworker {
         return new CaseworkerAction(action, arguments, sentence);
     }
 
-    /** Stable recorded-answer key for a reply: the reply text, trimmed, lower case, single spaces. */
+    /**
+     * Stable recorded-answer key for a reply: a short SHA-256 hash of the reply text, trimmed, lower case, single
+     * spaces. No passenger free text goes into log lines or recorded-answer keys.
+     */
     static String label(String message) {
-        return "reply/" + message.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        String normalized = message.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(normalized.getBytes(StandardCharsets.UTF_8));
+            return "reply/" + HexFormat.of().formatHex(digest).substring(0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
     }
 
     private CaseworkerAction fallback(Consumer<CaseworkerStep> onStep, String reason) {
