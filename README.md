@@ -1,11 +1,35 @@
 # Lifeboat
 
-**When flights are grounded, Lifeboat tells every affected passenger what to do before they leave home, and answers
-their replies in plain words.** It is built for an airline's operations team.
+**When an airline's systems go down, the tools that warn passengers go down with them. Lifeboat stands outside,
+takes over, and tells every affected passenger what to do before they leave home.** It is built for an airline's
+operations team.
 
 [![Lifeboat after a replay: the agents' steps, one passenger's phone, and the scoreboard](docs/img/screen.png)](https://lifeboat.fly.dev)
 
 The airline, its passengers and the disruption are invented. Lifeboat is a working name with no link to any airline.
+
+## Why it exists
+
+Two days in late 2026 are the reason (sources in [docs/brief.md](docs/brief.md)):
+
+- **14 December.** A cloud storage outage took down one airline's booking and check-in systems for about six hours.
+  News reports say 287 flights were cancelled and 51,264 passengers affected. Several learned of the cancellation
+  only at the airport.
+- **13 November.** The United States stopped all departures for over four hours. About 12,000 flights could not take
+  off, and every airline restarted at once.
+
+Airlines already tell passengers about cancellations. On days like these, three things get in the way, and each one
+is a part of Lifeboat:
+
+| What goes wrong on the day | What Lifeboat does about it |
+|---|---|
+| **The warning tools go down with everything else.** The systems that know who is booked, and how to reach them, are the ones that failed. | It is built to run outside the airline's main systems, on its own copy of the day's flights, passengers and phone numbers. An alarm notices that the booking system has stopped answering, and Lifeboat takes over. |
+| **Nobody knows how long it will last, so nobody is told anything.** A cancellation cannot be taken back, so an airline waits to be sure, and passengers set off for the airport. | It does not wait to be sure. An AI agent reads each update as it arrives and works out how long, and how certain. "Wait at home, next update at 09:30" is right whether the outage lasts one hour or six. |
+| **Thousands of people need a conversation at the same moment.** Counters and call centres take them one at a time, in the order they arrive. | A second AI agent reads every reply as it comes, in the passenger's own words. Seats go by need, from the airline's records, and a passenger who can travel tomorrow gives their seat back. |
+
+Lifeboat would not have saved one flight on either day. It changes what the passenger lives through:
+
+![The same morning twice: without Lifeboat 922 passengers travel to the airport for nothing; with Lifeboat, 16](docs/img/same-morning-twice.svg)
 
 ## Try it in one minute
 
@@ -54,8 +78,11 @@ More: [docs/architecture.md](docs/architecture.md).
   stand-ins. No real message is sent; they show only on the phone view.
 - **The Investigator has an easy job today.** The replay's updates state most facts in plain words, so it reads more
   than it investigates.
-- **Designed, not built.** A third agent, the Strategist, that tests restart plans before choosing one; an approval
-  screen for the duty manager; a second replay where every airline stops.
+- **Only the first kind of day is built.** The day when every airline stops, like 13 November, needs seats given
+  out before the restart and offers sent in waves. That is designed, not built, and so are a third agent (the
+  Strategist, which tests restart plans before choosing one) and an approval screen for the duty manager.
+- **What an airline would need.** A daily copy of its bookings and phone numbers held outside its main systems, and
+  a way to send messages that does not depend on them.
 - **Nothing is stored.** The run, the log and the caps live in memory and reset when the app restarts.
 
 The full list is in [docs/results.md](docs/results.md).
