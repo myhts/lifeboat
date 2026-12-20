@@ -17,13 +17,13 @@ class ReplayController {
         this.conductor = conductor;
     }
 
-    /** Starts replay 1; playing it again is refused. */
+    /** Starts a fresh run of replay 1; refused only while a run is already playing. */
     @PostMapping("/api/replay")
     ResponseEntity<Map<String, String>> start() {
         if (conductor.startReplay()) {
             return ResponseEntity.accepted().body(Map.of("status", "started"));
         }
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("status", "already played"));
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("status", "already running"));
     }
 
     /** The one demo passenger shown on the phone view, once chosen. */

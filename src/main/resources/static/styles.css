@@ -27,11 +27,12 @@ h2 {
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
 .brand { font-weight: 700; letter-spacing: 0.14em; color: var(--accent); white-space: nowrap; }
-button#start {
+.start-button {
   background: var(--accent); color: #10161d; border: 0; border-radius: 6px;
   padding: 0.45rem 0.9rem; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
-button#start:disabled { opacity: 0.45; cursor: default; }
+.start-button:disabled { opacity: 0.45; cursor: default; }
+.phone-start { display: none; }
 .clock { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
 .clock .label { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 #clock {
@@ -127,4 +128,5 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .screen { display: block; min-height: 100vh; }
   #phone { height: 100vh; border: 0; border-radius: 0; }
   #phone-chat { max-height: none; }
+  .phone-start { display: inline-block; align-self: flex-start; }
 }

@@ -37,6 +37,21 @@ function addBubble(text, stamp, key) {
   chat.scrollTop = chat.scrollHeight;
 }
 
+export function resetPhone() {
+  demo = null;
+  bubbleKeys.clear();
+  const chat = document.getElementById('phone-chat');
+  chat.replaceChildren();
+  const empty = document.createElement('p');
+  empty.id = 'phone-empty';
+  empty.className = 'muted';
+  empty.textContent = 'No message yet.';
+  chat.appendChild(empty);
+  const nameEl = document.getElementById('phone-name');
+  nameEl.className = 'muted';
+  nameEl.textContent = 'Waiting for the replay to choose the passenger.';
+}
+
 export function setDemo(data) {
   if (!data) return;
   demo = data;

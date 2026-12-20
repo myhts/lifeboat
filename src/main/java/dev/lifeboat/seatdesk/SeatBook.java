@@ -32,4 +32,10 @@ public final class SeatBook {
                 .filter(seat -> seat.flightNumber().equals(flightNumber))
                 .count();
     }
+
+    /** Releases every held seat for a fresh run. */
+    public void clear() {
+        heldBySeat.clear();
+        seatByPassenger.clear();
+    }
 }

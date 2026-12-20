@@ -41,4 +41,9 @@ public final class Alarm {
     public String state() {
         return breaker.getState().name();
     }
+
+    /** Closes the breaker again for a fresh run. */
+    public void reset() {
+        breaker.reset();
+    }
 }

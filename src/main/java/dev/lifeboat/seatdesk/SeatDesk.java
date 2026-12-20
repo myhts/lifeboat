@@ -38,6 +38,11 @@ public final class SeatDesk {
         return seatBook;
     }
 
+    /** Forgets every held seat for a fresh run. */
+    public void reset() {
+        seatBook.clear();
+    }
+
     /** Rank from records: at the airport, onward connection, child alone, medical need, last flight of the day. */
     public List<Passenger> ranking(String flightNumber) {
         Flight flight = airline.flight(flightNumber).orElseThrow();

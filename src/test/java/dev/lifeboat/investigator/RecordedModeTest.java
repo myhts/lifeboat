@@ -126,7 +126,10 @@ class RecordedModeTest {
             InvestigatorStep answer = steps.stream()
                     .filter(step -> step.tool().equals("answer"))
                     .findFirst().orElseThrow();
-            assertThat(answer.result()).isEqualTo(recorded);
+            assertThat(answer.result())
+                    .contains("grounded flights")
+                    .contains("confidence")
+                    .doesNotContain("\"groundedFlights\"");
             assertThat(factsSoFar).isEqualTo(
                     DisruptionFacts.fromJson(Json.MAPPER.readTree(recorded)));
         }

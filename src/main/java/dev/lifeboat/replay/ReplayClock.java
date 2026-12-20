@@ -21,6 +21,12 @@ public final class ReplayClock {
         return start.plus(elapsed);
     }
 
+    /** Puts the clock back at the replay's start for a fresh run. */
+    public synchronized void reset() {
+        elapsed = Duration.ZERO;
+        paused = false;
+    }
+
     public synchronized boolean paused() {
         return paused;
     }
