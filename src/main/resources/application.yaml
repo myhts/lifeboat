@@ -4,8 +4,9 @@ spring:
   web:
     resources:
       cache:
+        use-last-modified: false
         cachecontrol:
-          no-cache: true
+          no-store: true
 server:
   shutdown: graceful
 lifeboat:
