@@ -10,6 +10,7 @@ import dev.lifeboat.guard.Guard;
 import dev.lifeboat.model.AssistantTurn;
 import dev.lifeboat.model.ModelClient;
 import dev.lifeboat.model.ModelRequest;
+import dev.lifeboat.model.Tool;
 import dev.lifeboat.model.ToolCall;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.rules.Rulebook;
@@ -19,6 +20,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
@@ -207,6 +209,58 @@ class CaseworkerTest {
         assertThat(action.name()).isEqualTo(CaseworkerAction.FLAG_FOR_HELP);
         assertThat(applied.flagged()).isTrue();
         assertThat(applied.plan().seat().id()).isEqualTo("ZZ2-1");
+    }
+
+    @Test
+    void theSentenceComesFromTheToolMessageArgument() {
+        List<CaseworkerStep> steps = new ArrayList<>();
+        CaseworkerAction action = reply(model(call("rebook_to_flight",
+                "{\"after\":\"12:00\",\"message\":\"You're on the 13:00 flight.\"}", "")),
+                "I can't travel before noon", steps);
+
+        SeatDesk.Applied applied = seatDesk.apply(PASSENGER, action.name(), action.arguments(), FACTS, NEXT);
+
+        assertThat(action.name()).isEqualTo(CaseworkerAction.REBOOK_TO_FLIGHT);
+        assertThat(action.sentence()).isEqualTo("You're on the 13:00 flight.");
+        assertThat(action.arguments()).containsExactly(Map.entry("after", "12:00"));
+        assertThat(steps.getFirst().result()).isEqualTo("You're on the 13:00 flight.");
+        assertThat(applied.plan().seat().id()).isEqualTo("ZZ3-1");
+    }
+
+    @Test
+    void theMessageContentIsUsedOnlyWhenTheMessageArgumentIsMissing() {
+        CaseworkerAction fromContent = reply(model(call("keep_plan", "{}", "Your plan is unchanged.")),
+                "Thanks", new ArrayList<>());
+        CaseworkerAction fromArgument = reply(model(call("keep_plan",
+                "{\"message\":\"Argument sentence.\"}", "Content sentence.")), "Thanks", new ArrayList<>());
+        CaseworkerAction blankArgument = reply(model(call("keep_plan",
+                "{\"message\":\"  \"}", "Content sentence.")), "Thanks", new ArrayList<>());
+
+        assertThat(fromContent.sentence()).isEqualTo("Your plan is unchanged.");
+        assertThat(fromArgument.sentence()).isEqualTo("Argument sentence.");
+        assertThat(blankArgument.sentence()).isEqualTo("Content sentence.");
+    }
+
+    @Test
+    void aValidActionWithNoSentenceGetsAPlainCodeTemplateSentence() {
+        List<CaseworkerStep> steps = new ArrayList<>();
+        CaseworkerAction action = reply(model(call("keep_plan", "{}", "")), "Thanks", steps);
+
+        assertThat(action.name()).isEqualTo(CaseworkerAction.KEEP_PLAN);
+        assertThat(action.sentence()).isEqualTo(Caseworker.templateFor(CaseworkerAction.KEEP_PLAN));
+        assertThat(action.sentence()).isNotBlank();
+        assertThat(steps.getFirst().tool()).isEqualTo("keep_plan");
+        assertThat(steps.getFirst().thought()).isEmpty();
+    }
+
+    @Test
+    void everyCaseworkerToolRequiresAMessageStringArgument() {
+        for (Tool tool : Caseworker.TOOLS) {
+            Map<?, ?> properties = (Map<?, ?>) tool.parameters().get("properties");
+            assertThat(properties.containsKey("message")).isTrue();
+            assertThat(((Map<?, ?>) properties.get("message")).get("type")).isEqualTo("string");
+            assertThat(tool.parameters().get("required")).isEqualTo(List.of("message"));
+        }
     }
 
     @Test

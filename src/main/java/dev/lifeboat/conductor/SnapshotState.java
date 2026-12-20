@@ -81,8 +81,10 @@ public final class SnapshotState {
         Plan plan = demoPlan;
         data.put("plan", plan == null ? null : DomainEvent.planUpdated(plan));
         data.put("stateCodes", List.of());
-        data.put("capReached", caps.dailyCapReached());
-        data.put("dailyCap", Caps.DAILY_CAP);
+        Caps.Reached reached = caps.reached();
+        data.put("capReached", reached != null);
+        data.put("dailyCap", reached == null ? 0 : reached.limit());
+        data.put("capKind", reached == null ? null : reached.kind().label());
         return data;
     }
 }

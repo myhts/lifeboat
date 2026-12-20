@@ -80,7 +80,8 @@ public final class Conductor {
         this.speed = speed;
         this.caseworker = caseworker;
         this.caps = caps;
-        caps.onDailyCap(() -> log.append(clock.now(), "cap.reached", Map.of("dailyCap", Caps.DAILY_CAP)));
+        caps.onDailyCap((kind, limit) -> log.append(clock.now(), "cap.reached",
+                Map.of("kind", kind.label(), "dailyCap", limit)));
     }
 
     /** Starts a fresh run of replay 1 paid for by no named visitor; false when a run is already playing. */

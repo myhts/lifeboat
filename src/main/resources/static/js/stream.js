@@ -29,7 +29,7 @@ function handleSnapshot(snapshot) {
   resetPlan();
   resetScoreboard();
   if (snapshot.at) advanceClock(snapshot.at);
-  if (snapshot.capReached) showCapNotice(snapshot.dailyCap);
+  if (snapshot.capReached) showCapNotice(snapshot.dailyCap, snapshot.capKind);
   if (snapshot.facts) addOps(time(snapshot.at), 'Facts updated', factsDetail(snapshot.facts));
   if (snapshot.demo) setDemo(snapshot.demo);
   applySnapshotChat(snapshot.chat);
@@ -102,8 +102,10 @@ function handleEvent(event) {
       addCaseworkerMessage(data.passengerId, data.sentence, event.at, data.flagged);
       break;
     case 'cap.reached':
-      showCapNotice(data.dailyCap);
-      addOps(stamp, 'Daily live-call cap reached', 'recorded answers or plain rules carry on', null, 'alarm');
+      showCapNotice(data.dailyCap, data.kind);
+      addOps(stamp, 'Daily live-call cap reached',
+        (data.kind === 'replay' ? 'replay calls' : 'replies') + ': recorded answers or plain rules carry on',
+        null, 'alarm');
       break;
     case 'replay.finished':
       setRunning(false);

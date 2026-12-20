@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.lifeboat.Json;
 import dev.lifeboat.facts.DisruptionFacts;
-import dev.lifeboat.guard.Caps;
 import dev.lifeboat.model.AssistantTurn;
 import dev.lifeboat.model.ModelClient;
 import dev.lifeboat.model.ToolCall;
@@ -164,7 +163,8 @@ class SseEndpointTest {
         assertThat(snapshot.path("stateCodes").isArray()).isTrue();
         assertThat(snapshot.path("stateCodes")).isEmpty();
         assertThat(snapshot.path("capReached").asBoolean()).isFalse();
-        assertThat(snapshot.path("dailyCap").asInt()).isEqualTo(Caps.DAILY_CAP);
+        assertThat(snapshot.path("dailyCap").asInt()).isZero();
+        assertThat(snapshot.path("capKind").isNull()).isTrue();
         List<String> chat = new ArrayList<>();
         for (JsonNode entry : snapshot.path("chat")) {
             chat.add(entry.path("role").asString() + ":" + entry.path("text").asString());

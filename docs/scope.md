@@ -58,13 +58,15 @@ What the source leaves open and the build can't start without. One line each; th
   (ADR 0008).
 - **The second replay** is cut (ADR 0009).
 - Live or recorded: set by `LIFEBOAT_MODE`. Recorded is the default, and also applies when there is no key.
-- A "visitor": an anonymous cookie id, counted in memory, capped at 20 live calls; after that, plain rules carry on.
-- One total cap of 300 live model calls a day across all visitors, kept in memory; after it, every agent uses
-  recorded answers or plain rules, and the screen says so. The visitor who clicked Start pays for that replay's
-  Investigator calls and a reply pays for its Caseworker call; after a visitor's 20 calls, plain rules carry on
-  for that visitor; after the daily cap every agent uses a saved recorded answer when there is one, otherwise
-  plain rules, with one event when the cap is first reached. Recorded mode makes no live calls and never touches
-  the caps. The visitor id is an anonymous cookie set by the server, kept in memory only.
+- A "visitor": an anonymous cookie id, counted in memory; the visitor cap counts Caseworker replies only, 20 per
+  visitor; after that, plain rules carry on for that visitor.
+- The daily cap is split, kept in memory: 100 live model calls a day for replays (the Investigator) and 200 for
+  replies (the Caseworker), across all visitors. After the replay cap, replays use recorded answers or plain
+  rules; after the reply cap, replies use recorded answers or plain rules; the screen says so, with one event
+  when each cap is first reached. The visitor who clicked Start pays for that replay's Investigator calls and a
+  reply pays for its Caseworker call; after a visitor's 20 replies, plain rules carry on for that visitor.
+  Recorded mode makes no live calls and never touches the caps. The visitor id is an anonymous cookie set by the
+  server, kept in memory only.
 - A page that connects late gets a snapshot (the facts, the demo passenger's messages, one state code per passenger), then live changes. It does not get the whole log replayed, and the stream's queue can never be filled by the catch-up.
   In slice 5 the snapshot carries the facts, the demo passenger's chat (airline messages, Caseworker sentences and
   the passenger's replies) and the demo passenger's plan card; `stateCodes` is an empty list until slice 6 fills it.
@@ -73,14 +75,16 @@ What the source leaves open and the build can't start without. One line each; th
   my mother in a wheelchair" is a claim not in the records that would move the passenger forward (flagged for the
   duty manager, plan unchanged, shown as "flagged for the duty manager"); "I can go tomorrow" releases the held seat
   and the plan becomes the Seat desk's no-seat plan (Wait at home, or Cancelled by the Rulebook line).
-- The Caseworker makes one model call; the fixed action list is its tool list. The model calls exactly one action
-  tool and writes one short sentence as its content. The Guard refuses any tool call not in the request's tool
-  list, and each agent owns its tool definitions and passes them in its ModelRequest. `propose cancellation` and
-  `propose restart order` returned for a reply are flagged for the duty manager with no state change. `rebook to a
-  flight` carries `after` (HH:mm) or a seat id from the listed options; plain code (Seat desk) picks and validates
-  the seat, so the model never invents a seat or a number. On any failure (timeout, error, off-list action, missing
-  or extra tool call, bad arguments) plain rules keep the plan and flag the message for the duty manager, with one
-  short sentence to the passenger.
+- The Caseworker makes one model call; the fixed action list is its tool list. Every tool takes a required
+  `message` string argument: one short sentence to the passenger. The model calls exactly one action tool; the
+  sentence is read from `message`, and the message content is used only if that argument is missing. A valid
+  action with no sentence is not a failure: plain code writes a template sentence for that action. The Guard
+  refuses any tool call not in the request's tool list, and each agent owns its tool definitions and passes them
+  in its ModelRequest. `propose cancellation` and `propose restart order` returned for a reply are flagged for the
+  duty manager with no state change. `rebook to a flight` carries `after` (HH:mm) or a seat id from the listed
+  options; plain code (Seat desk) picks and validates the seat, so the model never invents a seat or a number. On
+  any failure (timeout, error, off-list action, missing or extra tool call, bad arguments) plain rules keep the
+  plan and flag the message for the duty manager, with one short sentence to the passenger.
 - No endpoint returns more than 100 passengers in one response, and the live stream sends only what changed.
 - The "without Lifeboat" baseline: the airline's public notice goes out three hours after the start, as in the real
   event. Rebooking starts when the systems return.
@@ -141,9 +145,9 @@ Its pull request ticks its box.
       one short sentence; the plan card, drawn by code, changes on the page; a claim that would move the passenger
       forward shows as "flagged for the duty manager" on screen, not accepted; Guard and the model client move out
       of `investigator/` into their own package, and each agent passes its own tools; the Caseworker runs in live
-      mode; live calls stop at the visitor cap, and at the total cap of 300 live model calls a day across all
-      visitors (kept in memory); after the total cap every agent uses recorded answers or plain rules, and the
-      screen says so.
+      mode; replies stop at the visitor cap of 20 per visitor, and the split daily cap of 100 live calls for
+      replays and 200 for replies across all visitors (kept in memory) stops each kind; after a cap every agent
+      uses recorded answers or plain rules, and the screen says so.
 - [ ] 6. All passengers and the scoreboard (rows 5, 6, 8, 15) · 240 min · after 5
       Done when: all 9,000 passengers get a plan, a held seat and what they are owed; messages go out on every
       change; the page shows both scoreboard numbers with and without Lifeboat, through one leaving-home rule, as

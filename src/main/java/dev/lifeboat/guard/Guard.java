@@ -19,8 +19,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Runs a model call with a wall-clock timeout while the scenario clock is paused. Any failure, timeout or a tool
  * call not in the request's tool list gives an empty answer, and the caller falls back to plain rules. For live
- * calls it also applies the caps: after the visitor cap, plain rules; after the daily cap, recorded answers when
- * one is saved for the call, otherwise plain rules.
+ * calls it also applies the caps: replies stop at the visitor cap (plain rules carry on), and each kind stops at
+ * its daily cap (100 replay calls, 200 reply calls), using recorded answers when one is saved for the call,
+ * otherwise plain rules.
  */
 public final class Guard {
 
@@ -50,13 +51,18 @@ public final class Guard {
     }
 
     public Optional<ModelAnswer> complete(ModelClient client, ModelRequest request) {
-        return complete(client, request, null);
+        return complete(client, request, null, Caps.Kind.REPLAY);
     }
 
     public Optional<ModelAnswer> complete(ModelClient client, ModelRequest request, String visitorId) {
+        return complete(client, request, visitorId, Caps.Kind.REPLAY);
+    }
+
+    public Optional<ModelAnswer> complete(ModelClient client, ModelRequest request, String visitorId,
+                                          Caps.Kind kind) {
         ModelClient chosen = client;
         if (client.live()) {
-            Caps.Route route = caps.route(visitorId);
+            Caps.Route route = caps.route(visitorId, kind);
             if (route == Caps.Route.RULES) {
                 LOG.info("Model call {} over the visitor cap; plain rules carry on", request.label());
                 return Optional.empty();

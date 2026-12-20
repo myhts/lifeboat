@@ -2,6 +2,7 @@ package dev.lifeboat.investigator;
 
 import dev.lifeboat.alarm.BookingSystem;
 import dev.lifeboat.facts.DisruptionFacts;
+import dev.lifeboat.guard.Caps;
 import dev.lifeboat.guard.Guard;
 import dev.lifeboat.guard.ModelAnswer;
 import dev.lifeboat.model.AssistantTurn;
@@ -71,7 +72,7 @@ public final class Investigator {
         for (int step = 1; step <= MAX_STEPS; step++) {
             ModelRequest request = new ModelRequest(
                     update.id() + "/step-" + step, List.copyOf(messages), TOOLS);
-            Optional<ModelAnswer> answer = guard.complete(model, request, visitorId);
+            Optional<ModelAnswer> answer = guard.complete(model, request, visitorId, Caps.Kind.REPLAY);
             if (answer.isEmpty()) {
                 return fallback(update, "no answer from the model", false);
             }
