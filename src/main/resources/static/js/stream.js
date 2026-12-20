@@ -1,6 +1,10 @@
 // The SSE connection and event dispatch to the panels.
 import { addOps, resetOps } from './agents.js';
-import { addMessage, initPhone, resetPhone, setDemo } from './phone.js';
+import { addAirlineMessage, addCaseworkerMessage, addPassengerMessage, applySnapshotChat,
+  initPhone, resetPhone, setDemo } from './phone.js';
+import { renderPlan, resetPlan } from './plan.js';
+import { initReply } from './reply.js';
+import { showCapNotice } from './cap.js';
 import { initScoreboard, resetScoreboard } from './scoreboard.js';
 import { initFlights } from './flights.js';
 import { advanceClock, addTimelineMark, resetTimeline } from './timeline.js';
@@ -10,6 +14,28 @@ function time(isoDateTime) {
   return isoDateTime ? isoDateTime.slice(11, 16) : '';
 }
 
+function factsDetail(data) {
+  return 'grounded ' + (data.groundedFlights || []).join(', ') +
+    '; expected ' + data.expectedLengthMinutes + ' min (' + data.lengthConfidence +
+    '); other airlines hit: ' + data.otherAirlinesHit +
+    '; own systems working: ' + data.ownSystemsWorking +
+    '; airline at fault: ' + data.airlineAtFault;
+}
+
+function handleSnapshot(snapshot) {
+  resetTimeline();
+  resetOps();
+  resetPhone();
+  resetPlan();
+  resetScoreboard();
+  if (snapshot.at) advanceClock(snapshot.at);
+  if (snapshot.capReached) showCapNotice(snapshot.dailyCap, snapshot.capKind);
+  if (snapshot.facts) addOps(time(snapshot.at), 'Facts updated', factsDetail(snapshot.facts));
+  if (snapshot.demo) setDemo(snapshot.demo);
+  applySnapshotChat(snapshot.chat);
+  renderPlan(snapshot.plan);
+}
+
 function handleEvent(event) {
   const data = event.data || {};
   const stamp = time(event.at);
@@ -17,6 +43,7 @@ function handleEvent(event) {
     resetTimeline();
     resetOps();
     resetPhone();
+    resetPlan();
     resetScoreboard();
     setRunning(true);
   }
@@ -37,11 +64,7 @@ function handleEvent(event) {
         data.model || 'unknown', 'step');
       break;
     case 'facts.updated':
-      addOps(stamp, 'Facts updated', 'grounded ' + (data.groundedFlights || []).join(', ') +
-        '; expected ' + data.expectedLengthMinutes + ' min (' + data.lengthConfidence +
-        '); other airlines hit: ' + data.otherAirlinesHit +
-        '; own systems working: ' + data.ownSystemsWorking +
-        '; airline at fault: ' + data.airlineAtFault);
+      addOps(stamp, 'Facts updated', factsDetail(data));
       break;
     case 'demo.passenger':
       setDemo(data);
@@ -51,9 +74,38 @@ function handleEvent(event) {
       addOps(stamp, 'Seat held', data.seatId + ' on ' + data.carrier + ' ' +
         data.flightNumber + ' to ' + data.destination + ' at ' + time(data.departure));
       break;
+    case 'seat.released':
+      addOps(stamp, 'Seat released', data.seatId + ' for ' + data.passengerId);
+      break;
+    case 'plan.updated':
+      renderPlan(data);
+      break;
     case 'message.issued':
       addOps(stamp, 'Message to ' + data.passengerId, data.text);
-      addMessage(data.passengerId, data.text, stamp);
+      addAirlineMessage(data.passengerId, data.text, event.at);
+      break;
+    case 'passenger.reply':
+      addOps(stamp, 'Passenger reply', data.text, null, 'reply');
+      addPassengerMessage(data.passengerId, data.text, event.at);
+      break;
+    case 'caseworker.step': {
+      const detail = data.tool === 'fallback' && data.thought
+        ? data.thought + ' — ' + data.result
+        : data.result;
+      addOps(stamp, 'Caseworker step ' + data.number + ' · ' + data.tool, detail,
+        data.model || 'unknown', 'step');
+      break;
+    }
+    case 'caseworker.action':
+      addOps(stamp, 'Caseworker · ' + data.action, data.sentence, null, 'step');
+      if (data.flagged) addOps(stamp, 'Flagged for the duty manager', data.sentence, null, 'flag');
+      addCaseworkerMessage(data.passengerId, data.sentence, event.at, data.flagged);
+      break;
+    case 'cap.reached':
+      showCapNotice(data.dailyCap, data.kind);
+      addOps(stamp, 'Daily live-call cap reached',
+        (data.kind === 'replay' ? 'replay calls' : 'replies') + ': recorded answers or plain rules carry on',
+        null, 'alarm');
       break;
     case 'replay.finished':
       setRunning(false);
@@ -64,10 +116,18 @@ function handleEvent(event) {
 
 initStart();
 initPhone();
+initReply();
 initScoreboard();
 initFlights();
 
 const stream = new EventSource('/api/events');
+stream.addEventListener('snapshot', message => {
+  try {
+    handleSnapshot(JSON.parse(message.data));
+  } catch (error) {
+    console.error('bad snapshot', error);
+  }
+});
 stream.addEventListener('domain', message => {
   try {
     handleEvent(JSON.parse(message.data));

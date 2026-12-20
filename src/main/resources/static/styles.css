@@ -100,11 +100,48 @@ h2 {
   background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent);
   border-radius: 12px 12px 12px 4px;
 }
+.bubble.caseworker { border-left-color: #6cb6f5; }
+.bubble.passenger {
+  align-self: flex-end; background: #1b2a3a; border-left: 1px solid var(--line);
+  border-right: 3px solid var(--accent); border-radius: 12px 12px 4px 12px;
+}
 .bubble-text { word-break: break-word; }
 .bubble-meta {
   margin-top: 0.2rem; font-size: 0.7rem; color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+.plan-card {
+  padding: 0.5rem 0.65rem; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; display: flex; flex-direction: column; gap: 0.15rem;
+}
+.plan-title { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.plan-action { font-weight: 600; color: var(--accent); }
+.plan-seat { color: var(--text); }
+.plan-next { font-size: 0.75rem; color: var(--muted); }
+.cap-notice {
+  margin: 0; padding: 0.35rem 0.5rem; border-radius: 6px; font-size: 0.8rem;
+  background: #3a2a10; border: 1px solid var(--accent); color: var(--accent);
+}
+.reply-form { display: flex; gap: 0.4rem; }
+#reply-input {
+  flex: 1; min-width: 0; padding: 0.45rem 0.6rem; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+}
+#reply-input:focus { outline: 1px solid var(--accent); }
+.send-button {
+  background: var(--accent); color: #10161d; border: 0; border-radius: 6px;
+  padding: 0.45rem 0.8rem; font: inherit; font-weight: 600; cursor: pointer;
+}
+.reply-presets { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.preset {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0.25rem 0.6rem; font: inherit; font-size: 0.78rem; cursor: pointer; text-align: left;
+}
+.preset:hover { border-color: var(--accent); color: var(--accent); }
+.reply-status { margin: 0; font-size: 0.78rem; min-height: 1.1em; }
+.op.reply { border-left-color: #6cb6f5; }
+.op.flag { border-left-color: #e5534b; background: #2a1616; }
+.op.flag .op-title { color: #ff8b84; }
 
 /* Right: scoreboard placeholder */
 .placeholder {

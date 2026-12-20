@@ -1,8 +1,10 @@
 package dev.lifeboat.web;
 
 import dev.lifeboat.Json;
+import dev.lifeboat.conductor.Conductor;
 import dev.lifeboat.conductor.DomainEvent;
 import dev.lifeboat.conductor.EventLog;
+import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,22 +24,27 @@ class SseController {
     private static final Logger LOG = LoggerFactory.getLogger(SseController.class);
 
     private final EventLog log;
+    private final Conductor conductor;
 
-    SseController(EventLog log) {
+    SseController(EventLog log, Conductor conductor) {
         this.log = log;
+        this.conductor = conductor;
     }
 
-    /** Server-sent events fed by the append-only event log. */
+    /** Server-sent events: one snapshot on connect, then the append-only event log. */
     @GetMapping(value = "/api/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     SseEmitter events() {
         return new Connection().start();
+    }
+
+    private record Frame(String name, String json) {
     }
 
     /** One client's stream: events are queued on the appending thread and sent from this connection's own thread. */
     private final class Connection {
 
         private final SseEmitter emitter = new SseEmitter(0L);
-        private final BlockingQueue<DomainEvent> queue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
+        private final BlockingQueue<Frame> queue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
         private final AtomicBoolean closed = new AtomicBoolean();
         private volatile AutoCloseable subscription;
         private volatile Thread sender;
@@ -46,16 +53,22 @@ class SseController {
             emitter.onCompletion(this::close);
             emitter.onTimeout(this::close);
             emitter.onError(error -> close());
-            subscription = log.subscribe(this::offer);
+            subscription = log.subscribeWithSnapshot(conductor::snapshot, this::offerSnapshot, this::offer);
             sender = Thread.ofVirtual().name("sse-sender").start(this::drain);
             return emitter;
+        }
+
+        private void offerSnapshot(Map<String, Object> snapshot) {
+            // The queue is empty and this is the only catch-up item, so the 256-event queue can never be filled
+            // by a page that connects late (ADR: snapshot on connect).
+            queue.offer(new Frame("snapshot", Json.MAPPER.writeValueAsString(snapshot)));
         }
 
         private void offer(DomainEvent event) {
             if (closed.get()) {
                 return;
             }
-            if (!queue.offer(event)) {
+            if (!queue.offer(new Frame("domain", Json.MAPPER.writeValueAsString(event)))) {
                 fail(new IllegalStateException("SSE client fell behind; closing stream"));
             }
         }
@@ -63,12 +76,11 @@ class SseController {
         private void drain() {
             try {
                 while (!closed.get()) {
-                    DomainEvent event = queue.take();
+                    Frame frame = queue.take();
                     if (closed.get()) {
                         return;
                     }
-                    emitter.send(SseEmitter.event().name("domain")
-                            .data(Json.MAPPER.writeValueAsString(event)));
+                    emitter.send(SseEmitter.event().name(frame.name()).data(frame.json()));
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

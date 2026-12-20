@@ -1,4 +1,4 @@
-package dev.lifeboat.investigator;
+package dev.lifeboat.model;
 
 import dev.lifeboat.Json;
 import java.io.IOException;

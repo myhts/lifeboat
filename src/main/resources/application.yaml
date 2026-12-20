@@ -1,6 +1,11 @@
 spring:
   application:
     name: lifeboat
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
 server:
   shutdown: graceful
 lifeboat:

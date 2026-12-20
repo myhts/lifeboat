@@ -3,6 +3,11 @@ package dev.lifeboat.investigator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.lifeboat.alarm.FakeBookingSystem;
+import dev.lifeboat.guard.Guard;
+import dev.lifeboat.model.AssistantTurn;
+import dev.lifeboat.model.ModelClient;
+import dev.lifeboat.model.ModelRequest;
+import dev.lifeboat.model.ToolCall;
 import dev.lifeboat.facts.DisruptionFacts;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayUpdate;
@@ -68,7 +73,7 @@ class InvestigatorTest {
                 "u01/step-4", AssistantTurn.text(MODEL_FACTS_JSON)), calls);
         List<InvestigatorStep> steps = new ArrayList<>();
 
-        DisruptionFacts facts = investigator(model).investigate(UPDATE, DisruptionFacts.none(), steps::add);
+        DisruptionFacts facts = investigator(model).investigate(UPDATE, DisruptionFacts.none(), "visitor-1", steps::add);
 
         assertThat(steps).extracting(InvestigatorStep::tool)
                 .containsExactly("probe_booking_system", "probe_backup", "probe_other_airlines", "answer");
@@ -90,7 +95,7 @@ class InvestigatorTest {
         };
         List<InvestigatorStep> steps = new ArrayList<>();
 
-        DisruptionFacts facts = investigator(alwaysProbing).investigate(UPDATE, DisruptionFacts.none(), steps::add);
+        DisruptionFacts facts = investigator(alwaysProbing).investigate(UPDATE, DisruptionFacts.none(), "visitor-1", steps::add);
 
         assertThat(calls.get()).isEqualTo(5);
         assertThat(steps).hasSize(5);
@@ -101,7 +106,7 @@ class InvestigatorTest {
     void uncheckedJsonFallsBackToRules() {
         ModelClient badJson = request -> AssistantTurn.text("not json");
 
-        DisruptionFacts facts = investigator(badJson).investigate(UPDATE, DisruptionFacts.none(), step -> {
+        DisruptionFacts facts = investigator(badJson).investigate(UPDATE, DisruptionFacts.none(), "visitor-1", step -> {
         });
 
         assertThat(facts).isEqualTo(REPLAY_FACTS);
@@ -113,7 +118,7 @@ class InvestigatorTest {
                 {"groundedFlights":["ZZ101"],"expectedLengthMinutes":300,"lengthConfidence":"HIGH",
                  "otherAirlinesHit":false,"airlineAtFault":false}""");
 
-        DisruptionFacts facts = investigator(missingField).investigate(UPDATE, DisruptionFacts.none(), step -> {
+        DisruptionFacts facts = investigator(missingField).investigate(UPDATE, DisruptionFacts.none(), "visitor-1", step -> {
         });
 
         assertThat(facts).isEqualTo(REPLAY_FACTS);
@@ -126,7 +131,7 @@ class InvestigatorTest {
         };
         Investigator investigator = investigator(failing);
 
-        DisruptionFacts facts = investigator.investigate(UPDATE, DisruptionFacts.none(), step -> {
+        DisruptionFacts facts = investigator.investigate(UPDATE, DisruptionFacts.none(), "visitor-1", step -> {
         });
 
         assertThat(facts).isEqualTo(REPLAY_FACTS);

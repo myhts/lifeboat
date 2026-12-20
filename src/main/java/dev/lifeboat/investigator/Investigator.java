@@ -2,6 +2,15 @@ package dev.lifeboat.investigator;
 
 import dev.lifeboat.alarm.BookingSystem;
 import dev.lifeboat.facts.DisruptionFacts;
+import dev.lifeboat.guard.Caps;
+import dev.lifeboat.guard.Guard;
+import dev.lifeboat.guard.ModelAnswer;
+import dev.lifeboat.model.AssistantTurn;
+import dev.lifeboat.model.ChatMessage;
+import dev.lifeboat.model.ModelClient;
+import dev.lifeboat.model.ModelRequest;
+import dev.lifeboat.model.Tool;
+import dev.lifeboat.model.ToolCall;
 import dev.lifeboat.replay.ReplayUpdate;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +25,10 @@ import org.slf4j.LoggerFactory;
  */
 public final class Investigator {
 
-    public static final List<String> TOOLS = List.of(
-            "probe_booking_system", "probe_backup", "probe_other_airlines");
+    public static final List<Tool> TOOLS = List.of(
+            Tool.noArgs("probe_booking_system", "Check whether the airline's booking system responds."),
+            Tool.noArgs("probe_backup", "Check what the airline's backup booking system is doing."),
+            Tool.noArgs("probe_other_airlines", "Check whether other airlines are flying normally."));
     static final int MAX_STEPS = 5;
     private static final Logger LOG = LoggerFactory.getLogger(Investigator.class);
 
@@ -53,7 +64,7 @@ public final class Investigator {
         current = DisruptionFacts.none();
     }
 
-    public DisruptionFacts investigate(ReplayUpdate update, DisruptionFacts factsSoFar,
+    public DisruptionFacts investigate(ReplayUpdate update, DisruptionFacts factsSoFar, String visitorId,
                                        Consumer<InvestigatorStep> onStep) {
         List<ChatMessage> messages = new ArrayList<>();
         messages.add(ChatMessage.system(SYSTEM));
@@ -61,16 +72,16 @@ public final class Investigator {
         for (int step = 1; step <= MAX_STEPS; step++) {
             ModelRequest request = new ModelRequest(
                     update.id() + "/step-" + step, List.copyOf(messages), TOOLS);
-            Optional<AssistantTurn> answer = guard.complete(model, request);
+            Optional<ModelAnswer> answer = guard.complete(model, request, visitorId, Caps.Kind.REPLAY);
             if (answer.isEmpty()) {
                 return fallback(update, "no answer from the model", false);
             }
-            AssistantTurn turn = answer.get();
+            AssistantTurn turn = answer.get().turn();
             if (turn.hasToolCalls()) {
                 messages.add(ChatMessage.assistant(turn));
                 for (ToolCall call : turn.toolCalls()) {
                     String result = probe(call.name(), update);
-                    onStep.accept(new InvestigatorStep(step, model.modelName(), call.name(), call.arguments(),
+                    onStep.accept(new InvestigatorStep(step, answer.get().model(), call.name(), call.arguments(),
                             result, turn.content()));
                     messages.add(ChatMessage.tool(call.id(), result));
                 }
@@ -78,7 +89,7 @@ public final class Investigator {
             }
             Optional<DisruptionFacts> facts = FactsParser.parse(turn.content());
             if (facts.isPresent()) {
-                onStep.accept(new InvestigatorStep(step, model.modelName(), "answer", "",
+                onStep.accept(new InvestigatorStep(step, answer.get().model(), "answer", "",
                         FactsSentence.of(facts.get()), turn.content()));
                 current = facts.get();
                 return current;

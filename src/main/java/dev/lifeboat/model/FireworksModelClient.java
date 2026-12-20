@@ -1,4 +1,4 @@
-package dev.lifeboat.investigator;
+package dev.lifeboat.model;
 
 import dev.lifeboat.Json;
 import java.io.IOException;
@@ -26,11 +26,6 @@ public final class FireworksModelClient implements ModelClient {
 
     public static final String URL = "https://api.fireworks.ai/inference/v1/chat/completions";
     public static final String MODEL = "auto";
-
-    private static final Map<String, String> TOOL_DESCRIPTIONS = Map.of(
-            "probe_booking_system", "Check whether the airline's booking system responds.",
-            "probe_backup", "Check what the airline's backup booking system is doing.",
-            "probe_other_airlines", "Check whether other airlines are flying normally.");
 
     private final String apiKey;
     private final HttpTransport transport;
@@ -80,6 +75,11 @@ public final class FireworksModelClient implements ModelClient {
     }
 
     @Override
+    public boolean live() {
+        return true;
+    }
+
+    @Override
     public AssistantTurn complete(ModelRequest request) {
         AssistantTurn turn = parse(transport.post(URL, apiKey, body(request)));
         if (record) {
@@ -115,22 +115,24 @@ public final class FireworksModelClient implements ModelClient {
             }
         }
         ArrayNode tools = root.putArray("tools");
-        for (String name : request.toolNames()) {
+        for (Tool definition : request.tools()) {
             ObjectNode tool = tools.addObject();
             tool.put("type", "function");
             ObjectNode function = tool.putObject("function");
-            function.put("name", name);
-            function.put("description", TOOL_DESCRIPTIONS.getOrDefault(name, name));
-            ObjectNode parameters = function.putObject("parameters");
-            parameters.put("type", "object");
-            parameters.putObject("properties");
+            function.put("name", definition.name());
+            function.put("description", definition.description());
+            function.set("parameters", Json.MAPPER.valueToTree(definition.parameters()));
         }
         root.put("tool_choice", "auto");
         return Json.MAPPER.writeValueAsString(root);
     }
 
     private static AssistantTurn parse(String response) {
-        JsonNode message = Json.MAPPER.readTree(response).path("choices").path(0).path("message");
+        JsonNode choice = Json.MAPPER.readTree(response).path("choices").path(0);
+        if ("length".equals(choice.path("finish_reason").asString(""))) {
+            throw new IllegalStateException("Model answer was truncated (finish_reason=length)");
+        }
+        JsonNode message = choice.path("message");
         List<ToolCall> calls = new ArrayList<>();
         for (JsonNode call : message.path("tool_calls")) {
             JsonNode function = call.path("function");

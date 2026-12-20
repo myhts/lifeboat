@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.lifeboat.airline.Airline;
 import dev.lifeboat.airline.AirlineGenerator;
 import dev.lifeboat.alarm.FakeBookingSystem;
+import dev.lifeboat.caseworker.Caseworker;
 import dev.lifeboat.facts.DisruptionFacts;
-import dev.lifeboat.investigator.Guard;
+import dev.lifeboat.guard.Caps;
+import dev.lifeboat.guard.Guard;
 import dev.lifeboat.investigator.Investigator;
-import dev.lifeboat.investigator.RecordedModelClient;
+import dev.lifeboat.model.RecordedModelClient;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayScript;
 import dev.lifeboat.replay.ReplayUpdate;
@@ -29,13 +31,13 @@ class RecordedReplayTest {
         ReplayClock clock = new ReplayClock(script.start());
         Airline airline = AirlineGenerator.generate(1L);
         FakeBookingSystem bookingSystem = new FakeBookingSystem();
-        Investigator investigator = new Investigator(
-                new Guard(clock, Duration.ofSeconds(1)),
-                new RecordedModelClient(RecordedModelClient.readClasspath("/recorded/answers.json")),
-                bookingSystem);
+        Guard guard = new Guard(clock, Duration.ofSeconds(1));
+        RecordedModelClient model = new RecordedModelClient(
+                RecordedModelClient.readClasspath("/recorded/answers.json"));
+        Investigator investigator = new Investigator(guard, model, bookingSystem);
         SeatDesk seatDesk = new SeatDesk(airline, Rulebook.load("/rules/rulebook.yaml"));
         return new Conductor(log, clock, airline, investigator, seatDesk, new Messages(),
-                bookingSystem, script, speed);
+                bookingSystem, script, speed, new Caseworker(guard, model), new Caps());
     }
 
     private static void awaitFinished(AtomicInteger finished, int count) throws InterruptedException {
@@ -73,6 +75,15 @@ class RecordedReplayTest {
         assertThat(messages).hasSize(1);
         assertThat(messages.getFirst().at()).isEqualTo(script.start().plusSeconds(600));
         assertThat(messages.getFirst().data().get("text").toString()).contains("come to the airport");
+
+        @SuppressWarnings("unchecked")
+        List<java.util.Map<String, Object>> chat =
+                (List<java.util.Map<String, Object>>) conductor.snapshot().get("chat");
+        java.util.Map<String, Object> airline = chat.stream()
+                .filter(entry -> "airline".equals(entry.get("role"))).findFirst().orElseThrow();
+        assertThat(java.time.LocalDateTime.parse((String) airline.get("at")))
+                .isEqualTo(messages.getFirst().at());
+        assertThat(airline.get("flagged")).isEqualTo(false);
     }
 
     @Test
