@@ -22,7 +22,7 @@ class MessagesTest {
             Set.of("ZZ1"), Duration.ofHours(6), DisruptionFacts.Confidence.MEDIUM, false, false, false);
 
     @Test
-    void aChangeGivesANewMessageAndNoChangeGivesNone() {
+    void aPlanChangeGivesANewMessageAndNoChangeGivesNone() {
         Messages messages = new Messages();
         Plan come = new Plan("P1", Plan.Action.COME, SEAT, NEXT);
 
@@ -33,12 +33,27 @@ class MessagesTest {
         Plan samePlanLaterUpdate = new Plan("P1", Plan.Action.COME, SEAT, NEXT.plusMinutes(20));
         assertThat(messages.issue(PASSENGER, samePlanLaterUpdate, FACTS, NEXT)).isEmpty();
 
+        Seat otherSeat = new Seat("AL-DUB-1", "Alba Air", "AL201", "DUB", NOW.plusHours(5));
+        Plan differentSeat = new Plan("P1", Plan.Action.COME, otherSeat, NEXT);
+        assertThat(messages.issue(PASSENGER, differentSeat, FACTS, NEXT)).isPresent();
+
         Plan waitAtHome = new Plan("P1", Plan.Action.WAIT_AT_HOME, null, NEXT);
         assertThat(messages.issue(PASSENGER, waitAtHome, FACTS, NEXT)).isPresent();
 
+        Plan cancelled = new Plan("P1", Plan.Action.CANCELLED, null, NEXT);
+        assertThat(messages.issue(PASSENGER, cancelled, FACTS, NEXT)).isPresent();
+    }
+
+    @Test
+    void aChangeInFactsThePassengerCannotSeeGivesNoNewMessage() {
+        Messages messages = new Messages();
+        Plan come = new Plan("P1", Plan.Action.COME, SEAT, NEXT);
+
+        assertThat(messages.issue(PASSENGER, come, FACTS, NOW)).isPresent();
+
         DisruptionFacts changedFacts = new DisruptionFacts(
-                Set.of("ZZ1"), Duration.ofHours(3), DisruptionFacts.Confidence.HIGH, false, false, false);
-        assertThat(messages.issue(PASSENGER, waitAtHome, changedFacts, NEXT)).isPresent();
+                Set.of("ZZ1"), Duration.ofHours(3), DisruptionFacts.Confidence.HIGH, true, true, true);
+        assertThat(messages.issue(PASSENGER, come, changedFacts, NEXT)).isEmpty();
     }
 
     @Test

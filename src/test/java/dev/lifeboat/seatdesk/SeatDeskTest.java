@@ -6,6 +6,7 @@ import dev.lifeboat.airline.Airline;
 import dev.lifeboat.airline.Flight;
 import dev.lifeboat.airline.Passenger;
 import dev.lifeboat.facts.DisruptionFacts;
+import dev.lifeboat.rules.Rulebook;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 class SeatDeskTest {
 
     private static final LocalDateTime START = LocalDateTime.of(2027, 3, 1, 9, 0);
+    private static final Rulebook RULEBOOK = Rulebook.load("/rules/rulebook.yaml");
     private static final Flight GROUNDED =
             new Flight("ZZ1", "MAN", "DUB", LocalDateTime.of(2027, 3, 1, 13, 0),
                     LocalDateTime.of(2027, 3, 1, 14, 0), 10, true);
@@ -41,7 +43,7 @@ class SeatDeskTest {
                 passenger("P5", true, false, false, false),
                 passenger("P6", false, true, true, true));
         Airline airline = new Airline(List.of(GROUNDED), passengers);
-        SeatDesk desk = new SeatDesk(airline);
+        SeatDesk desk = new SeatDesk(airline, RULEBOOK);
 
         assertThat(desk.ranking("ZZ1")).extracting(Passenger::id)
                 .containsExactly("P5", "P6", "P4", "P3", "P2", "P1");
@@ -58,7 +60,7 @@ class SeatDeskTest {
         }
         passengers = new java.util.ArrayList<>(passengers);
         passengers.addAll(onLater);
-        SeatDesk desk = new SeatDesk(new Airline(List.of(GROUNDED, LATER), passengers));
+        SeatDesk desk = new SeatDesk(new Airline(List.of(GROUNDED, LATER), passengers), RULEBOOK);
 
         Plan plan = desk.planFor(passengers.getFirst(), facts(Duration.ofHours(6)), START.plusHours(1));
 
@@ -74,7 +76,7 @@ class SeatDeskTest {
         List<Passenger> passengers = List.of(
                 passenger("P1", true, false, false, false),
                 passenger("P2", false, true, false, false));
-        SeatDesk desk = new SeatDesk(new Airline(List.of(GROUNDED), passengers));
+        SeatDesk desk = new SeatDesk(new Airline(List.of(GROUNDED), passengers), RULEBOOK);
 
         Plan first = desk.planFor(passengers.get(0), facts(Duration.ofHours(6)), START);
         Plan second = desk.planFor(passengers.get(1), facts(Duration.ofHours(6)), START);
@@ -85,5 +87,26 @@ class SeatDeskTest {
         assertThat(second.seat().carrier()).isNotEqualTo("ZZ");
         assertThat(first.seat().id()).isNotEqualTo(second.seat().id());
         assertThat(desk.seatBook().hold(first.seat(), "P9")).isFalse();
+    }
+
+    @Test
+    void theWaitAtHomeLineComesFromTheRulebook() {
+        assertThat(lastPassengerPlan(new Rulebook(Duration.ofHours(6)), Duration.ofHours(7)).action())
+                .isEqualTo(Plan.Action.CANCELLED);
+        assertThat(lastPassengerPlan(new Rulebook(Duration.ofHours(8)), Duration.ofHours(7)).action())
+                .isEqualTo(Plan.Action.WAIT_AT_HOME);
+    }
+
+    private static Plan lastPassengerPlan(Rulebook rulebook, Duration expected) {
+        List<Passenger> passengers = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            passengers.add(passenger("P" + i, false, false, false, false));
+        }
+        SeatDesk desk = new SeatDesk(new Airline(List.of(GROUNDED), passengers), rulebook);
+        Plan plan = null;
+        for (Passenger passenger : passengers) {
+            plan = desk.planFor(passenger, facts(expected), START);
+        }
+        return plan;
     }
 }

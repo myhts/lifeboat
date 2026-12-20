@@ -13,6 +13,7 @@ import dev.lifeboat.investigator.ModelClients;
 import dev.lifeboat.investigator.RecordedModelClient;
 import dev.lifeboat.replay.ReplayClock;
 import dev.lifeboat.replay.ReplayScript;
+import dev.lifeboat.rules.Rulebook;
 import dev.lifeboat.seatdesk.Messages;
 import dev.lifeboat.seatdesk.SeatDesk;
 import java.nio.file.Path;
@@ -61,8 +62,13 @@ class LifeboatConfig {
     }
 
     @Bean
-    SeatDesk seatDesk(Airline airline) {
-        return new SeatDesk(airline);
+    Rulebook rulebook() {
+        return Rulebook.load("/rules/rulebook.yaml");
+    }
+
+    @Bean
+    SeatDesk seatDesk(Airline airline, Rulebook rulebook) {
+        return new SeatDesk(airline, rulebook);
     }
 
     @Bean

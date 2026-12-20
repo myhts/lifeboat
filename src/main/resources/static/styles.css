@@ -1,0 +1,130 @@
+:root {
+  --bg: #0a0f15;
+  --panel: #101821;
+  --panel-2: #0d141c;
+  --line: #1e2a37;
+  --text: #dbe5ef;
+  --muted: #7d8ea0;
+  --accent: #f5a524;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem;
+  background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.4;
+}
+h1, h2 { margin: 0; font-weight: 600; }
+h2 {
+  font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  padding-bottom: 0.5rem; border-bottom: 1px solid var(--line);
+}
+.muted { color: var(--muted); }
+
+/* Top bar: clock, timeline, start button */
+.topbar {
+  display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0.9rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
+.brand { font-weight: 700; letter-spacing: 0.14em; color: var(--accent); white-space: nowrap; }
+button#start {
+  background: var(--accent); color: #10161d; border: 0; border-radius: 6px;
+  padding: 0.45rem 0.9rem; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+button#start:disabled { opacity: 0.45; cursor: default; }
+.clock { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.clock .label { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#clock {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--accent);
+}
+.timeline { position: relative; flex: 1; min-width: 120px; height: 30px; }
+.timeline-track {
+  position: absolute; left: 0; right: 0; top: 14px; height: 2px;
+  background: var(--line); border-radius: 1px;
+}
+.timeline-mark {
+  position: absolute; top: 9px; width: 2px; height: 12px; margin-left: -1px;
+  background: var(--muted); border-radius: 1px;
+}
+.timeline-cursor {
+  position: absolute; top: 4px; width: 2px; height: 22px; margin-left: -1px;
+  background: var(--accent); border-radius: 1px; transition: left 0.2s linear;
+}
+#status { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+/* One screen: agents, phone, scoreboard */
+.screen {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(270px, 0.9fr) minmax(0, 1.1fr);
+  gap: 0.75rem; min-height: 55vh; flex: 1;
+}
+.panel {
+  display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; padding: 0.8rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+}
+
+/* Left: agents at work */
+#ops {
+  flex: 1; min-height: 0; max-height: 60vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 0.35rem;
+}
+.op {
+  display: flex; gap: 0.55rem; padding: 0.3rem 0.45rem;
+  background: var(--panel-2); border-left: 2px solid var(--line); border-radius: 3px;
+}
+.op.step { border-left-color: var(--accent); }
+.op.alarm { border-left-color: #e5534b; }
+.op-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  color: var(--muted); font-size: 0.78rem; white-space: nowrap; padding-top: 1px;
+}
+.op-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; min-width: 0; }
+.op-title { font-weight: 600; }
+.op-detail { color: var(--muted); word-break: break-word; }
+.badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem;
+  padding: 0 0.35rem; border: 1px solid var(--accent); border-radius: 3px; color: var(--accent);
+}
+
+/* Middle: one passenger's phone */
+#phone { background: var(--panel-2); }
+#phone-name { margin: 0; font-weight: 600; color: var(--text); }
+#phone-chat {
+  flex: 1; min-height: 200px; max-height: 60vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 18px;
+}
+.bubble {
+  align-self: flex-start; max-width: 88%; padding: 0.5rem 0.7rem;
+  background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 12px 12px 12px 4px;
+}
+.bubble-text { word-break: break-word; }
+.bubble-meta {
+  margin-top: 0.2rem; font-size: 0.7rem; color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Right: scoreboard placeholder */
+.placeholder {
+  flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 1rem; border: 1px dashed var(--line); border-radius: 6px;
+  color: var(--muted);
+}
+
+/* Flights below the main screen */
+.flights { padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+#summary { margin: 0.5rem 0; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Narrow screen: only the phone shows */
+@media (max-width: 700px) {
+  body { padding: 0; gap: 0; }
+  .topbar, .flights, .agents, .scoreboard { display: none; }
+  .screen { display: block; min-height: 100vh; }
+  #phone { height: 100vh; border: 0; border-radius: 0; }
+  #phone-chat { max-height: none; }
+}

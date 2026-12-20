@@ -1,0 +1,4 @@
+# Sample values, not real law.
+# A passenger with no seat waits at home while the disruption is expected to last less than this many hours;
+# at or above it they are told the flight is cancelled.
+waitAtHomeBelowHours: 6

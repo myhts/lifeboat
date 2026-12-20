@@ -4,7 +4,7 @@ import dev.lifeboat.airline.Airline;
 import dev.lifeboat.airline.Flight;
 import dev.lifeboat.airline.Passenger;
 import dev.lifeboat.facts.DisruptionFacts;
-import java.time.Duration;
+import dev.lifeboat.rules.Rulebook;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,10 +26,12 @@ public final class SeatDesk {
             new Partner("Solair", "SO"));
 
     private final Airline airline;
+    private final Rulebook rulebook;
     private final SeatBook seatBook = new SeatBook();
 
-    public SeatDesk(Airline airline) {
+    public SeatDesk(Airline airline, Rulebook rulebook) {
         this.airline = airline;
+        this.rulebook = rulebook;
     }
 
     public SeatBook seatBook() {
@@ -80,7 +82,7 @@ public final class SeatDesk {
         if (seat.isPresent() && seatBook.hold(seat.get(), passenger.id())) {
             return new Plan(passenger.id(), Plan.Action.COME, seat.get(), nextUpdateAt);
         }
-        Plan.Action action = facts.expectedLength().compareTo(Duration.ofHours(6)) >= 0
+        Plan.Action action = facts.expectedLength().compareTo(rulebook.waitAtHomeBelow()) >= 0
                 ? Plan.Action.CANCELLED
                 : Plan.Action.WAIT_AT_HOME;
         return new Plan(passenger.id(), action, null, nextUpdateAt);

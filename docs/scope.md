@@ -19,7 +19,7 @@ Only what the source asks for. A row needs a line of the source.
 | 3 | "A replay that plays a disruption's updates in order, squeezing 6 to 11 hours into about 90 seconds" | A JSON file of timed updates; a player that owns the one `ReplayClock` and a speed factor | `ReplayPlayerTest` (manual clock): order kept, 6–11 h plays in about 90 s |
 | 4 | "A fact reader: an agent reads each update and fills in the five facts. A fake model with recorded answers stands in for the real one in tests and in recorded mode" | The **Investigator**: a loop of at most five steps (probe the booking system, the backup, other airlines), then the five facts. Each step is kept for the operations screen. Recorded answers by default; Fireworks `auto` when live; rules fallback | `InvestigatorTest` on hand-written fixtures: probes in order, loop stops at five steps, every step kept, facts out, rules fallback; `RecordedModeTest`: zero HTTP calls |
 | 5 | "Passenger plans: rank the passengers, find seats, hold one seat for each person, and work out what each is owed from a rules file" | The **Seat desk**: rank from records (at the airport, onward connection, child alone, medical or mobility need, last flight of the day); a seat pool of later flights and invented seats on other airlines; owed from a YAML Rulebook | `SeatDeskTest`: ranking order, no seat held twice, owed from the Rulebook |
-| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger, issued again only when their plan or the facts change | `MessagesTest`: a change gives a new message; no change, no message |
+| 6 | "Messages: come, wait at home, or cancelled, with the time of the next update. A new message at every change" | A template message per passenger, issued again only when their plan or a fact they can see changes | `MessagesTest`: a plan change gives a new message; a change in facts they cannot see gives no message; no change, no message |
 | 7 | "Replies: a passenger answers in their own words, and the agent changes that passenger's plan" | The **Caseworker**: a reply endpoint and the phone view; the agent maps free text to one action from the fixed list; the Seat desk applies it | `CaseworkerTest` (hand-written fixture): "I can't travel before noon" changes that passenger's plan |
 | 8 | "A scoreboard for the same disruption with and without Lifeboat: passengers who travelled to the airport for a cancelled flight, and passengers with no outcome after six hours" | One Simulator, two policies: with Lifeboat (the decisions in the event log) and without (baseline). One rule for when a passenger leaves home, used by both | `ScoreboardTest` on a fixed set of facts: both numbers, for both runs |
 | 9 | "Two screens, kept live by server-sent events: operations, and one passenger's phone" | One plain-JS page with the operations view, one passenger's phone view and the scoreboard; SSE fed by the event log; the operations view shows each agent's steps | `SseEndpointTest`: a plan change reaches the stream. The page has no tests ("The page has no tests") |
@@ -86,6 +86,10 @@ What the source leaves open and the build can't start without. One line each; th
   (at home, on the way, at the airport for nothing, rebooked). The stream sends one small state code per passenger
   and only the changes. The "100 passengers" rule applies to passenger records, not to these codes.
 - Slice 3 builds the frame and the theme. Slice 4 builds the dot grids.
+- Split the page: `index.html`, `styles.css`, and one small script per panel (stream, agents, phone, scoreboard),
+  as plain ES modules with no build step. No file over about 150 lines.
+- A passenger gets a new message only when their plan changes or a fact they can see changes.
+- The six-hour line between "wait at home" and "cancelled" moves to the Rulebook file.
 
 ## Slices
 

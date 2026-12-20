@@ -14,19 +14,31 @@ public final class Messages {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
-    private record Issued(Plan plan, DisruptionFacts facts) {
+    /**
+     * The parts of the disruption facts that the message template shows the passenger. Today the template
+     * shows none of the five facts, so this record is empty; add a component here (and show it in
+     * {@link #template}) when a template starts showing a fact.
+     */
+    private record VisibleFacts() {
+        static VisibleFacts of(DisruptionFacts facts) {
+            return new VisibleFacts();
+        }
+    }
+
+    private record Issued(Plan plan, VisibleFacts visibleFacts) {
     }
 
     private final Map<String, Issued> lastByPassenger = new HashMap<>();
 
-    /** Issues a new message only when the passenger's plan or the facts changed. */
+    /** Issues a new message only when the passenger's plan or a fact they can see changes. */
     public Optional<Message> issue(Passenger passenger, Plan plan, DisruptionFacts facts, LocalDateTime now) {
+        VisibleFacts visibleFacts = VisibleFacts.of(facts);
         Issued last = lastByPassenger.get(passenger.id());
-        if (last != null && samePlan(last.plan(), plan) && last.facts().equals(facts)) {
+        if (last != null && samePlan(last.plan(), plan) && last.visibleFacts().equals(visibleFacts)) {
             return Optional.empty();
         }
         Message message = new Message(passenger.id(), plan.action(), template(passenger, plan), now, facts);
-        lastByPassenger.put(passenger.id(), new Issued(plan, facts));
+        lastByPassenger.put(passenger.id(), new Issued(plan, visibleFacts));
         return Optional.of(message);
     }
 
