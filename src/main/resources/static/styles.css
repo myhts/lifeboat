@@ -205,6 +205,11 @@ table { border-collapse: collapse; width: 100%; }
 th, td { padding: 0.25rem 0.75rem; text-align: left; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
+th:nth-child(6), th:nth-child(7) { text-align: right; }
+td.status { color: var(--muted); }
+tr.departed td { color: var(--muted); }
+tr.cancelled td { background: rgba(229, 83, 75, 0.10); }
+tr.cancelled td.status { color: #ff8b84; font-weight: 600; }
 
 /* Narrow screen: only the phone shows */
 @media (max-width: 700px) {

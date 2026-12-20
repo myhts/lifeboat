@@ -8,7 +8,7 @@ import { showCapNotice } from './cap.js';
 import { applyScoreboardSnapshot, applyStateChanges, initScoreboard, resetScoreboard,
   setOthersTold } from './scoreboard.js';
 import { copyTime, setCopyTime, showCopyHealthy, showCopyTakeover } from './copy.js';
-import { initFlights } from './flights.js';
+import { initFlights, resetFlights, setFlightsClock, setGroundedFlights } from './flights.js';
 import { advanceClock, addTimelineMark, resetTimeline } from './timeline.js';
 import { initStart, setRunning } from './start.js';
 
@@ -35,7 +35,12 @@ function handleSnapshot(snapshot) {
   else showCopyHealthy();
   if (snapshot.running) setRunning(true);
   else if (snapshot.demo || snapshot.facts) setRunning(false);
-  if (snapshot.at) advanceClock(snapshot.at);
+  resetFlights();
+  if (snapshot.facts) setGroundedFlights(snapshot.facts.groundedFlights);
+  if (snapshot.at) {
+    advanceClock(snapshot.at);
+    setFlightsClock(snapshot.at);
+  }
   if (snapshot.capReached) showCapNotice(snapshot.dailyCap, snapshot.capKind);
   if (snapshot.facts) addOps(time(snapshot.at), 'Facts updated', factsDetail(snapshot.facts));
   if (snapshot.demo) setDemo(snapshot.demo);
@@ -54,9 +59,11 @@ function handleEvent(event) {
     resetPlan();
     resetScoreboard();
     showCopyHealthy();
+    resetFlights();
     setRunning(true);
   }
   advanceClock(event.at);
+  setFlightsClock(event.at);
   switch (event.type) {
     case 'replay.update':
       addTimelineMark(event.at, 'Update ' + data.id + ' at ' + stamp);
@@ -75,6 +82,7 @@ function handleEvent(event) {
         data.model || 'unknown', 'step');
       break;
     case 'facts.updated':
+      setGroundedFlights(data.groundedFlights);
       addOps(stamp, 'Facts updated', factsDetail(data));
       break;
     case 'demo.passenger':
