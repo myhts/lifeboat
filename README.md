@@ -7,7 +7,8 @@ Lifeboat is a working name. The airline and all its data are invented, and this 
 
 ## See it live
 
-**https://lifeboat.fly.dev**
+**https://lifeboat.fly.dev** runs in live mode: the model answers each reply as it comes, so you can type any reply
+in your own words.
 
 In one minute:
 
@@ -21,8 +22,32 @@ In one minute:
    not in the records, flagged for the duty manager) and "I can go tomorrow" (releases the held seat). The plan card
    and the Caseworker's sentence change on the page.
 
-In recorded mode (the default) the three preset replies use saved model answers; any other wording falls back to
-plain rules.
+## How it works
+
+```text
+replay update
+  → Conductor
+      → Alarm (breaker on the fake booking system) → Investigator (agent): the five facts
+      → Seat desk: plans, held seats, what each is owed
+      → Messages: a new message when a plan or a visible fact changes
+  → event log → page (SSE)
+
+typed reply
+  → Conductor → Caseworker (agent) → Seat desk → that passenger's plan
+```
+
+| Part | Job in plain words |
+|---|---|
+| Replay | Plays the disruption's updates in order, hours in about 90 seconds |
+| Conductor | Runs each step on one thread, one at a time, and appends it to the event log |
+| Alarm | A circuit breaker on the fake booking system; when it opens, the Investigator wakes |
+| **Investigator (agent)** | Reads an update, probes the booking system, the backup and other airlines, and ends with the five facts |
+| Seat desk | Ranks passengers from records, holds one seat each, works out what each is owed from the Rulebook |
+| **Caseworker (agent)** | Reads a passenger's reply in their own words and picks one action from the fixed list; the Seat desk applies it |
+| Messages | A new message to a passenger when their plan or a fact they can see changes |
+| Guard | Allows only listed actions, sets a 10 s limit, falls back to plain rules if a model fails or is slow |
+| Simulator and scoreboard | Plays the same disruption with and without Lifeboat and counts the two numbers |
+| Event log and page | The append-only record; the page shows it live over SSE |
 
 ## Results from a recorded run
 
@@ -109,6 +134,8 @@ Java 21 is needed; the Maven wrapper (`./mvnw`) is included. The app answers at 
 ```sh
 ./mvnw spring-boot:run
 ```
+
+In recorded mode the three preset replies use saved model answers; any other wording falls back to plain rules.
 
 **Live mode** — needs a Fireworks API key in the environment (never commit one; `.env.example` is the template, and
 the app reads the environment, so export the variables in your shell):
