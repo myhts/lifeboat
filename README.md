@@ -127,3 +127,8 @@ assistance was material, and this is who did what:
 
 The decisions are in [docs/adr/](docs/adr/), the plan in [docs/scope.md](docs/scope.md) and the original brief in
 [docs/brief.md](docs/brief.md).
+
+## Licence
+
+All rights reserved. You may read the code and run it to evaluate it; copying it or using it elsewhere needs
+written permission. See [LICENSE](LICENSE).

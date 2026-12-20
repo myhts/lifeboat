@@ -1,0 +1,28 @@
+Copyright (c) 2026 Aseem Pareek. All rights reserved.
+
+This repository is public so that people can read the code and run it on their
+own machine to see how it works and to evaluate it.
+
+No other permission is granted. Without the copyright holder's written
+permission you may not:
+
+  - copy, modify, publish or distribute this software or any part of it;
+  - use it, or any part of it, in another project, product or service;
+  - sublicense or sell it;
+  - present it, or work derived from it, as your own.
+
+Viewing and forking this repository on GitHub are allowed to the extent
+GitHub's Terms of Service require of a public repository. A fork carries these
+same terms and gives no further rights.
+
+The third-party libraries this project uses remain under their own licences.
+
+To ask for permission, open an issue on the repository:
+https://github.com/myhts/lifeboat/issues
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
