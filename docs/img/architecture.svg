@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 800" width="920" height="800" role="img"
+     aria-label="Lifeboat architecture: a replay update or a passenger's reply goes to the Conductor, which runs each step in order; two steps are AI agents that call a model through the Guard; every step is written to the event log, which the page shows live.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7d8ea0"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .title { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; fill: #dbe5ef; }
+      .lane { font-size: 12px; font-weight: 600; letter-spacing: 0.8px; fill: #8fa1b3; }
+      .name { font-size: 15px; font-weight: 700; fill: #dbe5ef; }
+      .ask { font-size: 13px; fill: #a9b8c7; }
+      .small { font-size: 12.5px; fill: #a9b8c7; }
+      .num { font-size: 12px; font-weight: 700; fill: #8fa1b3; }
+      .tag { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; fill: #f5a524; }
+      .box { fill: #101821; stroke: #2b3a4b; stroke-width: 1.2; }
+      .agent { fill: #1a1509; stroke: #f5a524; stroke-width: 1.8; }
+      .wire { stroke: #7d8ea0; stroke-width: 1.6; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="920" height="800" rx="14" fill="#0a0f15"/>
+
+  <!-- What comes in -->
+  <rect class="box" x="30" y="22" width="410" height="62" rx="10"/>
+  <text class="name" x="50" y="48">Replay</text>
+  <text class="ask" x="50" y="69">A disruption's updates: 8 hours played in 90 seconds</text>
+
+  <rect class="box" x="480" y="22" width="410" height="62" rx="10"/>
+  <text class="name" x="500" y="48">A passenger's reply</text>
+  <text class="ask" x="500" y="69">Typed on the phone, in their own words</text>
+
+  <path class="wire" d="M235 84 V108" marker-end="url(#arrow)"/>
+  <path class="wire" d="M685 84 V108" marker-end="url(#arrow)"/>
+
+  <!-- The Conductor -->
+  <rect x="30" y="110" width="860" height="436" rx="12" fill="#0d141c" stroke="#3a4b5e" stroke-width="1.4"/>
+  <text class="title" x="50" y="136">CONDUCTOR</text>
+  <text class="small" x="166" y="136">one queue · one thread · one step at a time</text>
+
+  <text class="lane" x="50" y="158">WHEN AN UPDATE ARRIVES</text>
+  <text class="lane" x="480" y="158">WHEN A PASSENGER REPLIES</text>
+
+  <!-- Update path -->
+  <rect class="box" x="50" y="168" width="390" height="54" rx="8"/>
+  <text class="num" x="66" y="190">1</text>
+  <text class="name" x="86" y="191">Alarm</text>
+  <text class="ask" x="86" y="210">Is the booking system answering?</text>
+
+  <rect class="agent" x="50" y="230" width="390" height="54" rx="8"/>
+  <text class="num" x="66" y="252">2</text>
+  <text class="name" x="86" y="253">Investigator</text>
+  <text class="tag" x="372" y="252">AI AGENT</text>
+  <text class="ask" x="86" y="272">What is going on, and for how long?</text>
+
+  <rect class="box" x="50" y="292" width="390" height="54" rx="8"/>
+  <text class="num" x="66" y="314">3</text>
+  <text class="name" x="86" y="315">Seat desk</text>
+  <text class="ask" x="86" y="334">Who goes first? One seat each, and what each is owed.</text>
+
+  <rect class="box" x="50" y="354" width="390" height="54" rx="8"/>
+  <text class="num" x="66" y="376">4</text>
+  <text class="name" x="86" y="377">Messages</text>
+  <text class="ask" x="86" y="396">Come to the airport, wait at home, or cancelled</text>
+
+  <rect class="box" x="50" y="416" width="390" height="54" rx="8"/>
+  <text class="num" x="66" y="438">5</text>
+  <text class="name" x="86" y="439">Simulator</text>
+  <text class="ask" x="86" y="458">The same day, with Lifeboat and without</text>
+
+  <!-- Reply path -->
+  <rect class="agent" x="480" y="168" width="390" height="54" rx="8"/>
+  <text class="num" x="496" y="190">1</text>
+  <text class="name" x="516" y="191">Caseworker</text>
+  <text class="tag" x="802" y="190">AI AGENT</text>
+  <text class="ask" x="516" y="210">What does this passenger need?</text>
+
+  <rect class="box" x="480" y="230" width="390" height="54" rx="8"/>
+  <text class="num" x="496" y="252">2</text>
+  <text class="name" x="516" y="253">Seat desk</text>
+  <text class="ask" x="516" y="272">Applies one action from a fixed list</text>
+
+  <rect x="480" y="304" width="390" height="166" rx="8" fill="#101821" stroke="#2b3a4b" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="480" y="304" width="4" height="166" fill="#f5a524"/>
+  <text class="lane" x="500" y="330">WHO GOES FIRST</text>
+  <text class="ask" x="500" y="356">Place in the queue comes from the airline's</text>
+  <text class="ask" x="500" y="375">records, never from what a passenger says.</text>
+  <text class="ask" x="500" y="404">Words can move someone back or sideways,</text>
+  <text class="ask" x="500" y="423">never forward. A claim that would jump the</text>
+  <text class="ask" x="500" y="442">queue is flagged for a person to check.</text>
+
+  <!-- The Guard -->
+  <rect x="50" y="484" width="820" height="48" rx="8" fill="#1a1509" stroke="#f5a524" stroke-width="1.2"/>
+  <text class="title" x="66" y="513" style="fill:#f5a524">GUARD</text>
+  <text class="small" x="128" y="513">Every model call passes here: fixed list of actions · 10-second limit · daily caps · plain rules if the model fails</text>
+
+  <!-- Out to the model -->
+  <path class="wire" d="M460 546 V574" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <rect class="box" x="250" y="576" width="420" height="44" rx="8"/>
+  <text class="name" x="270" y="603">Fireworks</text>
+  <text class="ask" x="350" y="603">model "auto", or saved answers in recorded mode</text>
+
+  <!-- The record and the page -->
+  <path class="wire" d="M130 546 V646" marker-end="url(#arrow)"/>
+  <text class="small" x="140" y="606">every step</text>
+
+  <rect class="box" x="30" y="648" width="200" height="72" rx="10"/>
+  <text class="name" x="50" y="677">Event log</text>
+  <text class="ask" x="50" y="699">In order, append-only</text>
+
+  <path class="wire" d="M230 684 H268" marker-end="url(#arrow)"/>
+
+  <rect x="270" y="648" width="620" height="72" rx="10" fill="#0d141c" stroke="#3a4b5e" stroke-width="1.4"/>
+  <text class="lane" x="288" y="670">THE PAGE, KEPT LIVE</text>
+  <rect class="box" x="288" y="680" width="186" height="30" rx="6"/>
+  <text class="small" x="300" y="700" style="fill:#dbe5ef">Agents at work</text>
+  <rect class="box" x="486" y="680" width="186" height="30" rx="6"/>
+  <text class="small" x="498" y="700" style="fill:#dbe5ef">Passenger's phone</text>
+  <rect class="box" x="684" y="680" width="188" height="30" rx="6"/>
+  <text class="small" x="696" y="700" style="fill:#dbe5ef">Scoreboard</text>
+
+  <!-- Legend -->
+  <rect class="agent" x="30" y="752" width="18" height="18" rx="4"/>
+  <text class="small" x="58" y="766">AI agent: calls a model</text>
+  <rect class="box" x="250" y="752" width="18" height="18" rx="4"/>
+  <text class="small" x="278" y="766">Plain code: owns seats, the queue and every number</text>
+</svg>

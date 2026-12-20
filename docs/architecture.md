@@ -1,96 +1,91 @@
 # Lifeboat architecture
 
-One process. A Conductor calls three agents in a fixed order; plain code owns every number, and every step is
-written to one event log that the screens and the scoreboard read.
+One process. A Conductor runs each step in a fixed order, two of the steps are AI agents, plain code owns every
+number, and every step is written to one event log that the page reads.
 
-```
-  THE PRETEND WORLD
-  Replay (owns the one clock) ──update──┐      Alarm (breaker on the fake booking system) ──opens──┐
-  Rulebook (compensation YAML)          │                                                          │
-                                        ▼                                                          ▼
- ┌─ CONDUCTOR ── one queue: updates, passenger replies, duty-manager clicks; one at a time, in order ──────┐
- │                                                                                                          │
- │  1 INVESTIGATOR ✱ ──► the five facts ──► 2 STRATEGIST ✱ ──► chosen plan ──► DUTY MANAGER clicks to approve │
- │      probes: booking system, backup, other airlines (≤ 5 steps)            (cancel, restart order)        │
- │                                                                                                          │
- │  SEAT DESK (plain code) ──► each passenger's plan + message template                                      │
- │      rank from records · one seat each · owed from Rulebook                                               │
- │                                                                                                          │
- │  3 CASEWORKER ✱ ◄──► passenger's phone (a judge can type to it)                                          │
- │      reply in own words ──► one action from the fixed list ──► SEAT DESK changes that passenger's plan    │
- │      words never move a passenger forward; such claims are flagged for the duty manager                  │
- │                                                                                                          │
- │  GUARD (plain code): fixed action list · 10 s wall-clock timeout · rules fallback · approvals · visitor cap│
- └──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-                                        │ every step appends a domain event
-                                        ▼
-   EVENT LOG (append-only) ──► SSE ──► OPERATIONS SCREEN · PASSENGER PHONE · SCOREBOARD
-                                        ▲
-   SCOREBOARD: one Simulator, two policies — with Lifeboat (the logged decisions) vs without (baseline) —
-   one rule for when a passenger leaves home, used by both sides.
-```
+![The parts of Lifeboat and the order they run in](img/architecture.svg)
 
 ## The parts
 
-| Part | Job in plain words | Why it is there |
-|---|---|---|
-| Replay | Plays the disruption's updates in order, squeezing hours into about 90 seconds | Stands in for the real world; owns the one clock |
-| Alarm | A circuit breaker on the fake booking system | Wakes the Investigator when the airline's systems fail |
-| Conductor | Runs each step on one thread, in a fixed order; appends each event to the log | One place where order lives; nothing runs in the background |
-| Investigator (agent) | Reads an update, probes what it needs, decides what to check next, ends with the five facts | Notices are free text and every cause is different |
-| Strategist (agent) | Tries a few plans in the Simulator for a short, medium and long disruption; puts one forward | Nobody knows how long the disruption will last |
-| Seat desk | Ranks passengers from records, gives one seat each, works out what each is owed | Seats and money must never depend on a model |
-| Caseworker (agent) | Tells each passenger what to do; reads a reply in their own words and picks one action | "I'm travelling with my mother in a wheelchair" fits no form |
-| Simulator | Plays a plan forward and counts who ends up stranded | Lets the Strategist and the scoreboard ask "what if" without touching the real run |
-| Rulebook | A YAML file of compensation amounts | Sample values, editable without code |
-| Guard | Fixed action list, 10 s timeout, rules fallback, approval gate, visitor cap | Keeps every agent inside limits a judge can see |
-| Duty manager | A person who clicks to approve a cancellation or restart order; after 10 s with no click the demo timer gives it, and the screen says so | Some decisions need a human, and a 90 s replay cannot wait for one |
-| Event log | List of what happened in the current run, appended in order, with scenario time; a fresh run starts a new log | Feeds the screens, the scoreboard and every agent's working |
-| Screens | Operations, one passenger's phone, scoreboard, kept live by SSE | What a judge sees |
+| Part | Kind | Job in plain words | Why it is there |
+|---|---|---|---|
+| Replay | Plain code | Plays the disruption's updates in order, squeezing hours into about 90 seconds | Stands in for the real world; owns the one clock |
+| Conductor | Plain code | Runs each step on one thread, in a fixed order, and appends each one to the log | One place where order lives; nothing runs in the background |
+| Alarm | Plain code | A circuit breaker on the fake booking system | Wakes the Investigator when the airline's systems fail |
+| Investigator | **AI agent** | Reads an update, probes what it needs, and ends with the five facts | Notices are free text, and every cause is different |
+| Seat desk | Plain code | Ranks passengers from records, holds one seat each, works out what each is owed | Seats and money must never depend on a model |
+| Messages | Plain code | Tells each passenger to come, wait at home, or that the flight is cancelled | A new message only when the plan or a visible fact changes |
+| Caseworker | **AI agent** | Reads a passenger's reply in their own words and picks one action | "My shift finishes at half six" fits no form |
+| Guard | Plain code | Fixed list of actions, 10-second limit, caps, plain rules when the model fails | Keeps both agents inside limits a judge can see |
+| Simulator | Plain code | Plays the same day with Lifeboat and without, and counts both | Gives the scoreboard its numbers |
+| Event log | Plain code | What happened in this run, in order, with scenario time | Feeds the page and the scoreboard |
+| Page | Plain HTML, CSS, JS | Agents at work, one passenger's phone, the scoreboard, kept live by a stream | What a judge sees |
+
+**The five facts:** which flights cannot go; how long it will probably last and how sure that is; whether other
+airlines are hit too; whether the airline's own systems are working; and whether the airline is at fault, which
+decides what passengers are owed.
+
+## The two paths
+
+**An update arrives.** The Replay hands it to the Conductor. The Conductor writes it in the log, asks the Alarm
+whether the booking system is answering, and after the second failure takes over. The Investigator works out the five
+facts. The Seat desk ranks the passengers on the grounded flights and holds the seats there are. Messages tells each
+one what to do. The Simulator updates both sides of the scoreboard.
+
+**A passenger replies.** The reply joins the same queue. The Caseworker reads it with that passenger's records and
+plan, and picks one action. The Seat desk applies it, or refuses it. If the outcome differs from what the model
+asked for, plain code writes the sentence the passenger sees.
 
 ## Who may change what
 
 | State | Written only by | Read by |
 |---|---|---|
-| `Airline` (60 flights, 9,000 passengers) | Nobody — read-only from the seed | Everyone |
-| `DisruptionFacts` (the five facts) | Investigator | Strategist, Seat desk, screens |
-| `ChosenPlan` | Conductor, after the duty manager's click | Seat desk, Simulator, screens |
-| `SeatBook` (plans, held seats, owed, messages) | Seat desk | Caseworker, screens, scoreboard |
-| Replay cursor and `ReplayClock` | Replay | Everyone that asks the time |
-| Event log | Conductor (append only within a run) | Screens, scoreboard, Simulator |
+| `Airline` (60 flights, 9,000 passengers) | Nobody; read-only from the seed | Everyone |
+| `DisruptionFacts` (the five facts) | Investigator | Seat desk, Simulator, page |
+| `SeatBook` (plans and held seats) | Seat desk | Caseworker, Simulator, page |
+| `ReplayClock` | Replay | Everyone that asks the time |
+| Event log | Conductor, append-only within a run | Page, scoreboard |
 
 ## The model
 
-Called in three places only — the agents marked ✱. Each answer is a proposal that plain code checks.
+Called in two places only. Each answer is a proposal that plain code checks.
 
 | Agent | Sees | Returns | When it fails (10 s, error, off-list answer) |
 |---|---|---|---|
-| Investigator | Update text, facts so far, probe results | The five facts + confidence, checked JSON | Plain rules fill the facts |
-| Strategist | The five facts, Simulator results for named plans | One plan from the fixed list, the Simulator's numbers for each, one sentence of why | Plain default plan |
-| Caseworker | Passenger's message, their plan, fixed action list, records | One action from the fixed list plus one short sentence; the plan card is drawn by code | Plain rules ("no change", flag for help) |
+| Investigator | The update, the facts so far, probe results | The five facts, as checked JSON | Plain rules fill the facts |
+| Caseworker | The reply, the passenger's records and plan, the seats on offer | One action from the fixed list and one short sentence | The plan stays as it is and the reply is flagged for a person |
 
-The scenario clock pauses while a model call runs; the 10 s limit is wall time. Recorded mode plays saved answers
-with no model calls, so the page always works.
+The scenario clock pauses while a model call runs; the 10-second limit is wall time. Recorded mode plays saved
+answers with no model calls, so the page always works.
 
 ## The scoreboard
 
-One Simulator, two policies, same airline, updates, facts and clock: *with Lifeboat* replays the decisions in the
-event log; *without* applies the baseline (public notice three hours after the start; rebooking when systems
-return). One rule decides when a passenger leaves home, and both sides call it.
+One Simulator, two policies, the same airline, updates, facts and clock. *With Lifeboat* reads the Seat desk's plans
+for this run. *Without* applies the baseline: a public notice three hours after the start, and rebooking when the
+systems return. One rule decides when a passenger leaves home, and both sides use it. The numbers and their
+assumptions are in [results.md](results.md).
+
+## Designed, not built
+
+| Piece | What it would add |
+|---|---|
+| Strategist (a third agent) | Tries a few plans in the Simulator for a short, medium and long disruption and puts one forward |
+| Duty manager approvals | A cancellation or restart order waits for a person's click |
+| Second replay | A day when every airline stops, with three ready restart plans |
+
+The decisions that describe them (ADR 0001, 0009, 0010) are kept as written.
 
 ## Swapping in a real airline
 
-Seams are named here now; each interface is created in code when its slice needs it (ADR 0008).
-
 | Now | Would become | Clean? |
 |---|---|---|
-| `Airline` from a fixed seed | real flight and passenger feed | Dirtiest: a snapshot vs a live, changing feed |
-| Fake booking system + breaker | real booking API health (`BookingSystem`) | Clean |
-| Scenario JSON replay | real incident updates (`UpdateSource`) | Clean-ish: time becomes wall clock |
-| Invented seats on other airlines | real interline availability | Interface clean, data invented |
-| Phone view | SMS / WhatsApp / push (`MessageSender`) | Clean |
-| Recorded answers | live Fireworks model (`ModelClient`) | Clean: already `LIFEBOAT_MODE` |
-| Sample rules YAML | real compensation rules | Clean |
-| `ReplayClock` | system clock | Clean: no code calls `now()` directly |
+| `Airline` from a fixed seed | A real flight and passenger feed | Dirtiest: a snapshot against a live, changing feed |
+| Fake booking system and breaker | Real booking API health (`BookingSystem`) | Clean |
+| Replay file | Real incident updates | Mostly: time becomes the wall clock |
+| Invented seats on other airlines | Real interline availability | The interface is clean; the data is invented |
+| Phone view | SMS, WhatsApp or push | Clean |
+| Saved answers | The live Fireworks model (`ModelClient`) | Clean: already `LIFEBOAT_MODE` |
+| Sample rules file | Real compensation rules | Clean |
+| `ReplayClock` | The system clock | Clean: no code calls `now()` directly |
 
-Decisions: [docs/adr/](adr/).
+Decisions: [adr/](adr/).
