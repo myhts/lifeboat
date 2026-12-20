@@ -173,7 +173,7 @@ Its pull request ticks its box.
       dash until the scenario time has passed; "Seats found the same day: N of M. Lifeboat cannot make seats."; one
       assumptions line; then the dot grids for the passengers on grounded flights, grouped by flight; all 9,000
       passengers get a plan, a held seat and what they are owed; messages go out on every change.
-- [ ] 10. README for an airline's operations team (docs only) · 60 min · after 6
+- [x] 10. README for an airline's operations team (docs only) · 60 min · after 6
       Done when: the README has, in this order: (1) one sentence saying who it is for (an airline's operations team)
       and what it does; (2) the live link and what a judge can do there in one minute: press Start, watch the
       scoreboard, type a reply; (3) the results from a recorded run — 16 vs 922 travelled for nothing, 10 min vs 3 h

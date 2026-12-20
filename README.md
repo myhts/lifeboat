@@ -15,7 +15,7 @@ In one minute:
 2. Watch the **scoreboard** (right). Two numbers come first — passengers who travelled to the airport for nothing, and
    time until every affected passenger was told what to do, each with and without Lifeboat — then the two dot grids
    fill in. The told-time numbers show a dash until the scenario time they describe has passed; the numbers fill in
-   as the replay plays, and the run finishes in about 90 seconds.
+   as the replay plays.
 3. Type a reply in the **Passenger phone** panel (middle) and press Send, or press one of the three preset replies
    under the box: "I can't travel before 4pm" (a real need), "I'm travelling with my mother in a wheelchair" (a claim
    not in the records, flagged for the duty manager) and "I can go tomorrow" (releases the held seat). The plan card
@@ -51,6 +51,16 @@ The assumptions behind the numbers:
   start, and rebooking starts when the systems return (after six hours), in booking order.
 - With Lifeboat replays the decisions logged in the run: the Investigator's five facts and the Seat desk's plans,
   with the model answers saved from live Fireworks calls in `src/main/resources/recorded/answers.json`.
+
+**The five facts** are: which flights cannot go; how long it will probably last and how sure that is; whether other
+airlines are hit too; whether the airline's own systems are working; and whether the airline is at fault, which
+decides what passengers are owed.
+
+## Who goes first
+
+Place in the queue comes from the airline's own records: already at the airport, onward connection, child travelling
+alone, medical or mobility need, last flight of the day. A passenger's words can move them back or sideways, never
+forward; a claim that would move them forward is flagged for the duty manager with the plan unchanged.
 
 ## Limitations
 
@@ -115,7 +125,7 @@ LIFEBOAT_MODE=live LIFEBOAT_RECORD=true ./mvnw spring-boot:run
 curl -X POST http://localhost:8080/api/replay
 ```
 
-**Environment variables** (from `src/main/resources/application.yaml`):
+**Environment variables** (the first four come from `src/main/resources/application.yaml`):
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -123,7 +133,6 @@ curl -X POST http://localhost:8080/api/replay
 | `LIFEBOAT_RECORD` | `false` | `true` saves each live model answer under its call label to the record file. |
 | `FIREWORKS_API_KEY` | empty | The key for live calls. Leave it empty to run in recorded mode. |
 | `LIFEBOAT_RECORD_FILE` | `src/main/resources/recorded/answers.json` | Where live recording writes saved answers. |
-| `LIFEBOAT_REPLAY_SPEED` | `320` | Speed factor for the replay (`lifeboat.replay-speed`); 320 plays eight hours in about 90 seconds. |
 
 **Model.** Live calls go to Fireworks at `https://api.fireworks.ai/inference/v1/chat/completions` with model `auto`
 (`FireworksModelClient.MODEL`). Only the Investigator and the Caseworker call a model; seats, money, ranking,
