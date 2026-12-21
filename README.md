@@ -44,6 +44,21 @@ number for each passenger.
 | Is an old copy good enough? | A booking made in the last few minutes is missing. Who flies today changes little in the final hours, and a passenger Lifeboat misses is no worse off than today. |
 | Is this built? | The copy is: in this demo it is the invented airline, loaded when the app starts. The refresh from a real booking system is not. |
 
+### How is this different from an airline's chatbot?
+
+The Caseworker on its own is a chatbot. The difference is everything that happens before a passenger types a word.
+
+| | An airline's chatbot | Lifeboat |
+|---|---|---|
+| Who speaks first | The passenger has to ask | Lifeboat tells every affected passenger what to do, before anyone asks |
+| When the booking system is down | It has nothing to read, so it fails with everything else | It works from its own copy |
+| Who gets a seat | Each chat on its own, in the order people get through | One queue for everyone, ordered from the airline's records |
+| "How long will this last?" | Repeats the status it is given | The Investigator works it out from each update, so "wait at home" goes out early |
+| How it is judged | Did the answer sound right? | A number: how many passengers travelled to the airport for nothing |
+
+On an ordinary day the airline's chatbot does more: it is wired to the real booking system, so it can rebook for
+another day and refund. Lifeboat is for the day that chatbot cannot answer.
+
 ## Try it in one minute
 
 **https://lifeboat.fly.dev**
@@ -100,6 +115,20 @@ More: [docs/architecture.md](docs/architecture.md).
 - **Nothing is stored.** The run, the log and the caps live in memory and reset when the app restarts.
 
 The full list is in [docs/results.md](docs/results.md).
+
+## What comes next: agents that are measured, then made better
+
+None of this is built. So far the agents were checked by tests, by saved answers and by reading live replies one
+at a time. The scoreboard is what makes the next step possible, because it turns "is the agent good?" into a number.
+
+| Step | What is measured | What it improves |
+|---|---|---|
+| **Many mornings, not one** | Replay disruptions of different shapes: an outage that clears in 40 minutes, one that lasts all day, updates that contradict each other. Two scores: passengers who travelled for nothing, and passengers told to stay home whose flight went. | The Investigator's call on how long and how certain, which decides what 1,188 people are told |
+| **A graded set of replies** | A few hundred passenger replies, each with the right action: real needs, false claims, anger, other languages. Two scores: the right action was picked, and nobody moved forward on their word alone (this one must be 100%). | The Caseworker, and proof that a new prompt or model is safe before passengers meet it |
+| **Every flag becomes a case** | When a duty manager settles a flagged reply, the reply and the decision join the set. | Each disruption leaves the agents better tested than the last |
+
+With those scores in place, each agent can move to the smallest and fastest model that still passes, or to one
+tuned on the graded replies.
 
 ## Run it
 
