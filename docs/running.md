@@ -51,7 +51,7 @@ timeout or action outside the agent's fixed list falls back to plain rules.
 The caps are kept in memory and reset when the app restarts. Recorded mode makes no live calls and never touches
 them.
 
-## The live site
+## The hosted site
 
-https://lifeboat.fly.dev runs one container in 512 MB on Fly.io, in live mode. The key is a Fly secret; it is not in
-the image or the repository.
+Until 26 December 2026 the app ran online as one container in 512 MB on Fly.io, in live mode, with the key held as
+a Fly secret. That app has been deleted. `fly.toml` and the `Dockerfile` are still here, so it can be deployed again.
