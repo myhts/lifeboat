@@ -149,7 +149,8 @@ Its pull request ticks its box.
       Done when: `./mvnw verify` passes; the page lists about 60 flights; the container answers inside 512 MB.
 - [x] 2. Put the skeleton online (row 12) · 30 min · after 1
       Done when: the flights page answers at a public link from the container in 512 MB.
-      Done: https://lifeboat.fly.dev on Fly.io (app `lifeboat`, London, one 512 MB machine; `fly.toml`).
+      Done: hosted on Fly.io (app `lifeboat`, London, one 512 MB machine; `fly.toml`). Switched off on 26 December
+      2026, after the buildathon.
 - [x] 3. One update to one passenger's message (rows 2, 3, 4, 5: ranking and one seat, 6, 9: SSE, 10, 13: recorded)
       · 300 min · after 2
       Done when: replay 1 plays; the breaker opens and wakes the Investigator; the Investigator fills the five facts

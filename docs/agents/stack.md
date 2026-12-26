@@ -128,10 +128,11 @@ What Claude must not read in this repository: secrets, client data, personal dat
 
 ## Deploy
 
-- **Target:** Fly.io, app `lifeboat`, region London (`fly.toml`), one 512 MB shared machine. Live at
-  https://lifeboat.fly.dev
-- **Deploy:** after each slice merges: `fly deploy --ha=false --remote-only`
+- **Target:** Fly.io, app `lifeboat`, region London (`fly.toml`), one 512 MB shared machine. The app was
+  deleted on 26 December 2026; nothing is hosted now
+- **Deploy:** not in use. To host it again: `fly launch` with the existing `fly.toml`, then
+  `fly deploy --ha=false --remote-only`
 - **Registry:** Fly.io builds the image remotely; no registry of our own
 - **Cluster and namespaces:** not used
 - **Overlays:** not used
-- **Smoke e2e hosts:** https://lifeboat.fly.dev
+- **Smoke e2e hosts:** none
