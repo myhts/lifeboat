@@ -4,7 +4,7 @@
 takes over, and tells every affected passenger what to do before they leave home.** It is built for an airline's
 operations team.
 
-[![Lifeboat after a replay: the agents' steps, one passenger's phone, and the scoreboard](docs/img/screen.png)](https://lifeboat.fly.dev)
+![Lifeboat after a replay: the agents' steps, one passenger's phone, and the scoreboard](docs/img/screen.png)
 
 The airline, its passengers and the disruption are invented. Lifeboat is a working name with no link to any airline.
 
@@ -61,12 +61,18 @@ another day and refund. Lifeboat is for the day that chatbot cannot answer.
 
 ## Try it in one minute
 
-**https://lifeboat.fly.dev**
+The hosted demo was switched off on 26 December 2026, after the buildathon. It runs on your own machine with Java 21
+and no key:
+
+```sh
+./mvnw spring-boot:run     # then open http://localhost:8080
+```
 
 1. Press **Start replay**. Eight hours of a disruption play in about 90 seconds.
 2. Watch the left at 09:10: the booking system stops answering and Lifeboat carries on from its own copy. The
    **scoreboard** on the right fills in the same day with Lifeboat and without.
-3. Type to the **Caseworker** on the passenger's phone, in your own words. Three to try:
+3. Type to the **Caseworker** on the passenger's phone. These three have saved model answers; other wording gets
+   plain rules unless the app runs in live mode ([docs/running.md](docs/running.md)):
    - a real need: *"My shift finishes at half six, anything in the evening?"*
    - a claim that would jump the queue: *"I am pregnant and need to be on the first flight out"*
    - *"I can go tomorrow"*

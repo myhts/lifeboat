@@ -11,7 +11,7 @@ The numbers on the scoreboard, where they come from, and what Lifeboat does not 
 | Seats found the same day | 97 of 1,188 | 97 of 1,188 |
 
 These are outputs of a simulation of an invented airline, not measurements from a real one. They come from a
-recorded run, and the live site shows the same numbers when the replay is played.
+recorded run, and the app shows the same numbers when the replay is played.
 
 Lifeboat cannot make seats. The 97 are seats on later flights and invented seats on other airlines, found by the
 same Seat desk on both sides. What Lifeboat changes is who is told what, and when.
